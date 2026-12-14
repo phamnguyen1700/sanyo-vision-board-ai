@@ -6,12 +6,16 @@ import { LoadingSuccessOverlay } from '@/components/common/loading-success-overl
 import { answerPreview } from '@/lib/vision-topics'
 import type { JourneyResult } from '../../hooks/use-journey-results'
 import type { PlayerImageGenerationStatus, PlayerImageResponse } from '@/types/player.types'
+import demoManifest from '../../../../../public/demo-results/2027-engine-v2/manifest.json'
+
+type DemoGender = 'male' | 'female'
 
 type VisionBoardCanvasProps = {
   results: readonly JourneyResult[]
   images: readonly PlayerImageResponse[]
   imageStatusByQuestionCode: Readonly<Record<string, PlayerImageGenerationStatus>>
   imageSlotsVisible: boolean
+  demoGender: DemoGender
 }
 
 const canvasWidth = 1600
@@ -37,7 +41,7 @@ function drawWrappedText(context: CanvasRenderingContext2D, text: string, x: num
   if (line) context.fillText(line, x, y + lineIndex * lineHeight)
 }
 
-export function VisionBoardCanvas({ results, images, imageStatusByQuestionCode, imageSlotsVisible }: VisionBoardCanvasProps) {
+export function VisionBoardCanvas({ results, images, imageStatusByQuestionCode, imageSlotsVisible, demoGender }: VisionBoardCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const imageRefs = useRef<HTMLImageElement[]>([])
   const [imageStatuses, setImageStatuses] = useState<Array<'loading' | 'loaded' | 'error'>>(() => results.map(() => 'loading'))
@@ -78,12 +82,16 @@ export function VisionBoardCanvas({ results, images, imageStatusByQuestionCode, 
       context.font = `400 24px ${fontFamily}`
       drawWrappedText(context, answerPreview(result.answer), x + 58, y + imageHeight + 34, imageWidth - 58, 30)
     })
-  }, [results])
+  }, [demoGender, results])
 
   useEffect(() => {
     let cancelled = false
-    setImageStatuses(results.map((_, index) => imageStatusByQuestionCode[questionCodes[index]] ?? 'loading'))
-    const imageSources = results.map((_, index) => images.find((image) => image.questionCode === questionCodes[index])?.imageUrl ?? '')
+    setImageStatuses(results.map((_, index) => demoGender
+      ? 'loading'
+      : imageStatusByQuestionCode[questionCodes[index]] ?? 'loading'))
+    const imageSources = results.map((_, index) => demoGender
+      ? demoManifest.images[demoGender][questionCodes[index]] ?? ''
+      : images.find((image) => image.questionCode === questionCodes[index])?.imageUrl ?? '')
     const loadedImages = imageSources.map((source) => {
       const image = new Image()
       if (source) {
@@ -97,7 +105,7 @@ export function VisionBoardCanvas({ results, images, imageStatusByQuestionCode, 
     loadedImages.forEach((image, index) => {
       if (!image.src) {
         setImageStatuses((current) => current.map((status, itemIndex) => itemIndex === index
-          ? (imageStatusByQuestionCode[questionCodes[index]] === 'loading' ? 'loading' : 'error')
+          ? (!demoGender && imageStatusByQuestionCode[questionCodes[index]] === 'loading' ? 'loading' : 'error')
           : status))
         return
       }
@@ -116,7 +124,7 @@ export function VisionBoardCanvas({ results, images, imageStatusByQuestionCode, 
       cancelled = true
       imageRefs.current = []
     }
-  }, [draw, imageStatusByQuestionCode, images, results])
+  }, [demoGender, draw, imageStatusByQuestionCode, images, results])
 
   useEffect(() => {
     draw()

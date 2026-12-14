@@ -54,21 +54,21 @@ const storedSessionSchema = z.object({
   editingTopicId: z.enum(['vibe', 'relationships', 'learning', 'travel', 'career']).optional(),
 })
 
-export function readSession(): Session | null {
+export function readSession(key = sessionKey): Session | null {
   if (typeof window === 'undefined') return null
 
   try {
-    const parsed = storedSessionSchema.safeParse(JSON.parse(window.sessionStorage.getItem(sessionKey) || 'null'))
+    const parsed = storedSessionSchema.safeParse(JSON.parse(window.sessionStorage.getItem(key) || 'null'))
     return parsed.success ? parsed.data : null
   } catch {
     return null
   }
 }
 
-export function saveSession(session: Session) {
+export function saveSession(session: Session, key = sessionKey) {
   if (typeof window === 'undefined') return
   try {
-    window.sessionStorage.setItem(sessionKey, JSON.stringify(session))
+    window.sessionStorage.setItem(key, JSON.stringify(session))
   } catch {
     // The in-memory journey remains usable when browser storage is unavailable.
   }

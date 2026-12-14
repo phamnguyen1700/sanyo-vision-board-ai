@@ -1,12 +1,5 @@
-'use client'
-
-import { Journey } from '@/features/journey'
-import { Shell } from '@/components/layout/shell'
+import { FullMotion } from '@/features/full-motion'
 
 export default function Page() {
-  return (
-    <Shell immersive>
-      <Journey />
-    </Shell>
-  )
+  return <FullMotion />
 }

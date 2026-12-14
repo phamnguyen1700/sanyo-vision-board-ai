@@ -4,6 +4,7 @@ import { useEffect, useRef, type RefObject } from 'react'
 
 type GestureOptions = {
   root: RefObject<HTMLElement | null>
+  fixedViewport?: boolean
   enabled: boolean
   blocked: boolean
   onNext: () => void
@@ -11,7 +12,7 @@ type GestureOptions = {
 }
 
 // Native scrolling inside a screen takes priority. A fresh gesture at its edge can navigate.
-export function useJourneyGestures({ root, enabled, blocked, onNext, onPrevious }: GestureOptions) {
+export function useJourneyGestures({ root, fixedViewport = false, enabled, blocked, onNext, onPrevious }: GestureOptions) {
   const latest = useRef({ blocked, onNext, onPrevious })
   useEffect(() => { latest.current = { blocked, onNext, onPrevious } }, [blocked, onNext, onPrevious])
 
@@ -24,11 +25,11 @@ export function useJourneyGestures({ root, enabled, blocked, onNext, onPrevious 
     let touch: { x: number; y: number; start: EventTarget | null; top: boolean; bottom: boolean } | null = null
 
     const ignore = (target: EventTarget | null) => target instanceof Element &&
-      Boolean(target.closest('input, textarea, select, button, a, [contenteditable="true"], [data-no-journey-gesture]'))
-    const scrollArea = () => element.querySelector<HTMLElement>('.journey-screen:not([aria-hidden="true"]) .journey-screen__scroll')
-    const atEdge = (area: HTMLElement, forward: boolean) => forward
+      Boolean(target.closest(fixedViewport ? 'input, textarea, select, [contenteditable=true]' : 'input, textarea, select, button, a, [contenteditable="true"], [data-no-journey-gesture]'))
+    const scrollArea = () => fixedViewport ? element : element.querySelector<HTMLElement>('.journey-screen:not([aria-hidden="true"]) .journey-screen__scroll')
+    const atEdge = (area: HTMLElement, forward: boolean) => fixedViewport || (forward
       ? area.scrollHeight - area.clientHeight - area.scrollTop <= 2
-      : area.scrollTop <= 2
+      : area.scrollTop <= 2)
     const navigate = (forward: boolean) => {
       if (latest.current.blocked) return
       if (forward) latest.current.onNext()
@@ -76,5 +77,5 @@ export function useJourneyGestures({ root, enabled, blocked, onNext, onPrevious 
       element.removeEventListener('touchend', touchEnd)
       element.removeEventListener('touchcancel', cancelTouch)
     }
-  }, [root, enabled])
+  }, [root, enabled, fixedViewport])
 }

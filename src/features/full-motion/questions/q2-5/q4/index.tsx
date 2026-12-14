@@ -1,0 +1,45 @@
+import type { MotionQuestion } from '../../../types'
+import type { JourneyQuestion } from '@/types/journey-question.types'
+import { TravelQuestionText } from './components/text'
+import { TravelQuestionForm } from './components/form'
+
+type Props = {
+  question: MotionQuestion
+  flowNumber: number
+  legacyQuestion?: JourneyQuestion
+  selectedAnswer: string
+  isLastStep: boolean
+  onAnswer: (questionId: string, answerId: string) => void
+  onBack: () => void
+  onNext: () => void
+}
+
+export function FullMotionQ4({
+  question,
+  flowNumber,
+  legacyQuestion,
+  selectedAnswer,
+  isLastStep,
+  onAnswer,
+  onBack,
+  onNext,
+}: Props) {
+  return (
+    <article className="fm-question-step-motion fm-q4-sheet fm-question-step-motion--travel">
+      <img className="fm-question-step-paper" src="/q2-5/to-giay-kem.png" alt="" aria-hidden="true" />
+      <img className="fm-question-step-aircon-wind" src="/q2-5/may-lanh-gio.png" alt="" aria-hidden="true" />
+      <div className="fm-question-step-content">
+        <TravelQuestionText question={question} flowNumber={flowNumber} />
+        <TravelQuestionForm
+          question={question}
+          legacyQuestion={legacyQuestion}
+          selectedAnswer={selectedAnswer}
+          isLastStep={isLastStep}
+          onAnswer={onAnswer}
+          onBack={onBack}
+          onNext={onNext}
+        />
+      </div>
+    </article>
+  )
+}

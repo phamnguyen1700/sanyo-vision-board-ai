@@ -57,6 +57,11 @@ export function ResultBoard({ session, results, onReplay, onBackToReview, player
     }
   }
 
+  const normalizedGender = session.identity.gender.trim().toLocaleLowerCase()
+  const demoGender = normalizedGender === 'nữ' || normalizedGender === 'nu' || normalizedGender === 'female'
+    ? 'female'
+    : 'male'
+
   return (
       <section className="vision-result" aria-label={`Vision Board 2027 của ${session.identity.name}`}>
       <figure className="vision-result__design">
@@ -66,6 +71,7 @@ export function ResultBoard({ session, results, onReplay, onBackToReview, player
             images={player?.images ?? []}
             imageStatusByQuestionCode={imageStatusByQuestionCode}
             imageSlotsVisible={imageSlotsVisible}
+            demoGender={demoGender}
           />
         </TiltCard>
       </figure>

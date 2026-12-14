@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
+import { buildManifestRequest } from '@/lib/manifest-request'
 import { HeroSection } from './home'
 import { IdentityForm, type IdentityFormHandle } from './info'
 import { CareerQuestion, LearningQuestion, RelationshipsQuestion, TravelQuestion, VibeQuestion } from './questions'
@@ -12,7 +13,7 @@ import { useGeneratePlayerImage, useJourneyQuestions, useManifestPlayer, usePlay
 import { createEmptySession, identitySchema, readSession, saveSession, type Identity, type Session } from '@/lib/vision-session'
 import { highlightedVibe, type ManifestPhase, type TopicAnswer, topics } from '@/lib/vision-topics'
 import { getJourneyRoute, getResumeScreen, isTopicAnswerValid, journeyScenes, reverseDirection, type JourneyScene, type JourneyScreenId, type TopicId } from '@/lib/journey-flow'
-import type { PlayerImageGenerationStatus, PlayerManifestRequest, PlayerResponse } from '@/types/player.types'
+import type { PlayerImageGenerationStatus, PlayerResponse } from '@/types/player.types'
 
 type JourneyProps = {
   scenes?: readonly JourneyScene[]
@@ -147,39 +148,8 @@ export function Journey({ scenes = journeyScenes, transitionDuration = 0.8, enab
       return
     }
 
-    const questionCodeByTopic = Object.fromEntries(
-      topicScenes.map((scene, index) => [scene.topicId, orderedQuestions[index]?.code]),
-    ) as Partial<Record<TopicId, string | undefined>>
-    const answers: PlayerManifestRequest['answers'] = topicScenes.map((scene) => {
-      const answer = session.answers[scene.topicId!]
-      const questionCode = questionCodeByTopic[scene.topicId!]
-      const question = orderedQuestions.find((item) => item.code === questionCode)
-      const values = typeof answer === 'string'
-        ? (answer ? [answer] : [])
-        : Array.isArray(answer)
-          ? answer
-          : [answer?.destination].filter((value): value is string => Boolean(value))
-      const matchedAnswers = values.map((value) => question?.answers.find(
-        (candidate) => candidate.value === value || candidate.content === value,
-      ))
-      const customText = values.find((_, index) => !matchedAnswers[index])
-      const mappedValues = values.map((value, index) => matchedAnswers[index]?.value ?? value)
-      return questionCode ? {
-        questionCode,
-        values: mappedValues,
-        ...(customText ? { customText } : {}),
-      } : null
-    }).filter((item): item is NonNullable<typeof item> => item !== null)
-
     setManifestPhase('loading')
-    manifestPlayer.mutate({
-      name: session.identity.name,
-      gender: session.identity.gender,
-      phone: session.identity.phone,
-      marketingConsent: session.identity.marketingConsent,
-      dataUsageConsent: session.identity.dataUsageConsent,
-      answers,
-    }, {
+    manifestPlayer.mutate(buildManifestRequest(session, topicScenes, orderedQuestions), {
       onSuccess: (player) => {
         setManifestResult(player)
         setSession((current) => current ? { ...current, playerId: player.id } : current)

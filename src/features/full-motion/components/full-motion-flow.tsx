@@ -1,0 +1,163 @@
+'use client'
+
+import { useLayoutEffect, useRef, useState } from 'react'
+import { useJourneyGestures } from '@/features/journey/shared'
+import { getResumeScreen, journeyScenes } from '@/lib/journey-flow'
+import { identitySchema, type Identity, type Session } from '@/lib/vision-session'
+import { useFullMotionStore } from '@/stores/full-motion.store'
+import { CommonButton } from '@/components/common/button'
+import { useManifest } from '../hooks/use-manifest'
+import { useMotionQuestions } from '../hooks/use-motion-questions'
+import { FullMotionHome } from '../home'
+import { FullMotionInfo } from '../info'
+import { FullMotionQ1 } from '../q1'
+import { FullMotionQuestions } from '../questions'
+import { FullMotionReview } from '../review'
+import { FullMotionResult } from '../result'
+
+const anchors = ['top', 'info', 'your-vibe', 'questions', 'q3', 'q4', 'q5', 'review', 'result']
+const changed = { playerId: undefined, manifestPhase: undefined }
+
+export function FullMotionFlow({ session, demo }: { session: Session; demo: boolean }) {
+  const { update, reset } = useFullMotionStore()
+  const data = useMotionQuestions(demo, true, session.identity.gender)
+  const result = useManifest(session, data.ordered, demo)
+  const viewport = useRef<HTMLDivElement>(null)
+  const previous = useRef<number | null>(null)
+  const [error, setError] = useState('')
+  const [moving, setMoving] = useState(false)
+  const editing = session.editingTopicId
+  const answers: Record<string, string> = {}
+  for (const [key, answer] of Object.entries(session.answers)) {
+    answers[key] = typeof answer === 'string' ? answer : Array.isArray(answer) ? answer[0] : answer.destination
+  }
+  const showingRequest = session.activeScreenId === 'result' && (result.pending || result.failed)
+  const requested = showingRequest ? 'result' : getResumeScreen(journeyScenes, session)
+  const index = journeyScenes.findIndex(scene => scene.id === requested)
+  const page = !session.identity.privacyConsent && index > 1 ? 1 :
+    !data.ready && index > 2 ? 2 :
+    data.ready && index > 2 && !data.vibes.some(v => v.id === answers.vibe) ? 2 : index
+  const vibe = data.vibes.find(v => v.id === answers.vibe)
+  const blocked = moving || result.pending
+
+  useLayoutEffect(() => {
+    const el = viewport.current
+    if (!el) return
+    const instant = previous.current === null || Math.abs(previous.current - page) > 1 ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    previous.current = page
+    const align = () => el.scrollTo({ top: page * el.clientHeight, behavior: 'instant' })
+    const resize = new ResizeObserver(() => {
+      if (el.clientHeight !== height) {
+        height = el.clientHeight
+        align()
+      }
+    })
+    let height = el.clientHeight
+    resize.observe(el)
+    if (location.hash !== '#' + anchors[page]) history.replaceState(history.state, '', '#' + anchors[page])
+    if (instant) align()
+    else el.scrollTo({ top: height * page, behavior: 'smooth' })
+    setMoving(!instant)
+    const timer = setTimeout(() => setMoving(false), 600)
+    return () => { resize.disconnect(); clearTimeout(timer) }
+  }, [page])
+
+  function go(target: number, edit = false) {
+    if (blocked || !journeyScenes[target]) return
+    setError('')
+    update({
+      activeScreenId: journeyScenes[target].id,
+      editingTopicId: edit ? journeyScenes[target].topicId : undefined,
+      manifestPhase: undefined,
+    })
+  }
+
+  function changeIdentity(patch: Partial<Identity>) {
+    setError('')
+    update({ ...changed, identity: { ...session.identity, ...patch } })
+  }
+
+  function answer(id: string, value: string) {
+    setError('')
+    update({ ...changed, answers: { ...session.answers, [id]: value },
+      vibe: id === 'vibe' ? value : session.vibe })
+  }
+
+  function next() {
+    if (blocked || page >= 7) return
+    if (page === 1) {
+      const parsed = identitySchema.safeParse(session.identity)
+      if (!parsed.success) return setError(parsed.error.issues[0].message)
+      if (!session.identity.privacyConsent) return setError('Vui lòng đồng ý với Thông báo Quyền riêng tư.')
+      update({ identity: { ...session.identity, ...parsed.data } })
+    }
+    if (page >= 2) {
+      const value = answers[journeyScenes[page].id]?.trim()
+      if (!data.ready || !value || (page === 2 && !vibe)) return
+      if (value.length > 2000) return setError('Câu trả lời tối đa 2.000 ký tự.')
+    }
+    go(editing ? 7 : page + 1)
+  }
+
+  function back() {
+    if (editing && data.ready && page >= 2) {
+      if (!answers[editing]?.trim()) return setError('Hãy chọn câu trả lời trước khi quay lại.')
+      go(7)
+    } else go(page - 1)
+  }
+
+  useJourneyGestures({ root: viewport, enabled: true, fixedViewport: true, blocked, onNext: next, onPrevious: back })
+
+  return (
+    <div className="fm-viewport" ref={viewport} tabIndex={0} aria-label="SANYO Vision Board"
+      onKeyDown={event => {
+        if (event.target !== event.currentTarget) return
+        if (['ArrowDown', 'PageDown', 'ArrowUp', 'PageUp'].includes(event.key)) {
+          event.preventDefault()
+          if (event.key.endsWith('Down')) next()
+          else back()
+        }
+      }}>
+      <div className="fm-screen" id="top" inert={page !== 0}>
+        <div className="fm-grid"><FullMotionHome /></div>
+      </div>
+      <div className="fm-screen" id="info" inert={page !== 1}>
+        <div className="fm-grid">
+          <FullMotionInfo identity={session.identity} onChange={changeIdentity} onNext={next} error={error} />
+        </div>
+      </div>
+      <div className="fm-screen" id="your-vibe" inert={page !== 2}>
+        <div className="fm-grid">
+          {data.ready ? <FullMotionQ1 vibes={data.vibes} vibe={vibe?.id ?? ''} onVibe={value => answer('vibe', value)}
+            onNext={next} onBack={back} editing={!!editing} /> :
+            <div className="fm-result-actions" role="status">
+              {data.loading ? 'Đang tải câu hỏi…' : 'Chưa tải được bộ câu hỏi.'}
+              <CommonButton variant="outline" onClick={back}>Quay lại</CommonButton>
+              <CommonButton disabled={data.loading} onClick={() => void data.retry()}>Thử lại</CommonButton>
+            </div>}
+        </div>
+      </div>
+      <FullMotionQuestions key={String(data.ready)} questions={data.questions} answers={answers}
+        journeyQuestions={data.ordered} onAnswer={answer} onNext={next} onBack={back}
+        inactive={page < 3 || page > 6} error={error} />
+      <div className="fm-screen" id="review" inert={page !== 7}>
+        <div className="fm-grid">
+          <FullMotionReview vibe={vibe} answers={answers} questions={data.questions} onBack={back}
+            onEdit={i => go(i + 2, true)} onManifest={() => { if (!blocked) void result.manifest() }} />
+        </div>
+      </div>
+      <div className="fm-screen" id="result" inert={page !== 8}>
+        <div className="fm-grid">
+          {vibe && (page === 8 || session.playerId) && <FullMotionResult vibe={vibe} result={result}
+            answers={[vibe.note, ...data.questions.map(question => {
+              const selected = answers[question.id]
+              const option = question.answers.find(item => item.id === selected)
+              return option?.label ?? selected ?? ''
+            })]} onBack={back} onReplay={reset} />}
+          <footer className="fm-footer"><img src="/sanyo-logo.png" alt="SANYO"/><span>STAY COOL. LIVE BOLD.</span><span>© 2027 SANYO</span></footer>
+        </div>
+      </div>
+    </div>
+  )
+}
