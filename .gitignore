@@ -14,3 +14,7 @@ output/
 outputs/
 tmp/
 result-current.webp
+
+# Static export and Cloudflare
+out/
+.wrangler/
