@@ -26,8 +26,10 @@ export function FullMotionQ5({
 }: Props) {
   return (
     <article className="fm-question-step-motion fm-q5-sheet fm-question-step-motion--learning">
-      <img className="fm-question-step-paper" src="/q2-5/to-giay-kem.png" alt="" aria-hidden="true" />
-      <img className="fm-question-step-aircon-wind" src="/q2-5/may-lanh-gio.png" alt="" aria-hidden="true" />
+      <div className="fm-question-step-background" aria-hidden="true">
+        <img className="fm-question-step-paper" src="/q2-5/to-giay-kem.png" alt="" />
+        <img className="fm-question-step-aircon-wind" src="/q2-5/may-lanh-gio.png" alt="" />
+      </div>
       <div className="fm-question-step-content">
         <LearningQuestionText question={question} flowNumber={flowNumber} />
         <LearningQuestionForm

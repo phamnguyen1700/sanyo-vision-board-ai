@@ -15,7 +15,7 @@ type VisionBoardCanvasProps = {
   images: readonly PlayerImageResponse[]
   imageStatusByQuestionCode: Readonly<Record<string, PlayerImageGenerationStatus>>
   imageSlotsVisible: boolean
-  demoGender: DemoGender
+  demoGender: DemoGender | null
 }
 
 const canvasWidth = 1600

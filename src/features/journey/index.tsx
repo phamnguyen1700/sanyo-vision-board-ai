@@ -49,6 +49,12 @@ export function Journey({ scenes = journeyScenes, transitionDuration = 0.8, enab
   const { activeId, move, goTo, settle, isTransitioning } = useScreenJourney()
   const activeScene = route.find((scene) => scene.id === activeId)!
   const busy = isTransitioning || manifestPhase === 'loading' || manifestPhase === 'transitioning'
+  const persistedImageStatuses = Object.fromEntries(
+    (playerResultQuery.data?.images ?? []).map((image) => [
+      image.questionCode,
+      image.status === 'failed' ? 'error' : image.status === 'completed' ? 'loaded' : 'loading',
+    ]),
+  ) as Record<string, PlayerImageGenerationStatus>
   const journeyQuestions = journeyQuestionsQuery.data
   const orderedQuestions = useMemo(
     () => [...(journeyQuestions?.items ?? [])].sort((left, right) => left.sortOrder - right.sortOrder),
@@ -167,7 +173,7 @@ export function Journey({ scenes = journeyScenes, transitionDuration = 0.8, enab
               ...current,
               images: [...current.images.filter((item) => item.questionCode !== image.questionCode), image],
             } : current)
-            setCustomImageStatuses((current) => ({ ...current, [answer.questionCode]: 'loaded' }))
+            setCustomImageStatuses((current) => ({ ...current, [answer.questionCode]: image.status === 'completed' ? 'loaded' : 'loading' }))
           } catch {
             setCustomImageStatuses((current) => ({ ...current, [answer.questionCode]: 'error' }))
           }
@@ -229,8 +235,8 @@ export function Journey({ scenes = journeyScenes, transitionDuration = 0.8, enab
               onReplay={replay}
               onBackToReview={backToReview}
               onTransitionComplete={revealComplete}
-              player={manifestResult ?? playerResultQuery.data ?? null}
-            imageStatusByQuestionCode={customImageStatuses}
+              player={playerResultQuery.data ?? manifestResult ?? null}
+              imageStatusByQuestionCode={{ ...customImageStatuses, ...persistedImageStatuses }}
             />
           </div>
         ) : <div className="journey-screen__scroll">

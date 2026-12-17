@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { ArrowLeft, Download, Share2, Copy, RotateCcw } from 'lucide-react'
 import { CommonButton } from '@/components/common/button'
 import type { VibeCard } from '../types'
@@ -9,20 +9,25 @@ import { FullMotionResultQuestion2 } from './components/question-2'
 import { FullMotionResultQuestion3 } from './components/question-3'
 import { FullMotionResultQuestion4 } from './components/question-4'
 import { FullMotionResultQuestion5 } from './components/question-5'
+import { getRandomResultQuote } from './data/quotes'
+import { TiltCard } from '@/components/motion/tilt-card'
 
 type Props = {
   vibe: VibeCard
+  playerName: string
   result: ReturnType<typeof useManifest>
   answers: string[]
   onBack: () => void
   onReplay: () => void
 }
 
-export function FullMotionResult({ vibe, result, answers, onBack, onReplay }: Props) {
+export function FullMotionResult({ vibe, playerName, result, answers, onBack, onReplay }: Props) {
   const board = useRef<HTMLDivElement>(null)
   const [message, setMessage] = useState('')
   const [saving, setSaving] = useState(false)
   const { slots, pending, failed } = result
+  const quote = useMemo(() => getRandomResultQuote(vibe), [vibe])
+  const zaloOaUrl = process.env.NEXT_PUBLIC_ZALO_OA_URL
 
   async function act(action: 'download' | 'copy' | 'share') {
     if (!board.current || saving) return
@@ -41,13 +46,19 @@ export function FullMotionResult({ vibe, result, answers, onBack, onReplay }: Pr
         await navigator.share({ title: 'SANYO Vision Board 2027',
           ...(navigator.canShare?.({ files }) ? { files } : { url }) })
       } else {
+        const objectUrl = URL.createObjectURL(file)
         const link = document.createElement('a')
-        link.href = URL.createObjectURL(file)
+        link.href = objectUrl
         link.download = file.name
+        link.style.display = 'none'
+        document.body.appendChild(link)
         link.click()
-        setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+        link.remove()
+        setTimeout(() => URL.revokeObjectURL(objectUrl), 60000)
+        setMessage('Đã tạo ảnh PNG và gửi yêu cầu tải về máy.')
       }
     } catch (error) {
+      console.error('Vision Board export failed', error)
       if (error instanceof Error && error.name === 'AbortError') return
       setMessage(error instanceof Error && error.message === 'pending'
         ? 'Hãy đợi tải đủ 5 ảnh hoặc thử lại ở khung ảnh bị lỗi.'
@@ -59,16 +70,34 @@ export function FullMotionResult({ vibe, result, answers, onBack, onReplay }: Pr
 
   return (
     <section className="fm-result" aria-label="Vision Board 2027">
-      <div className="fm-result-board" ref={board}>
+      <TiltCard className="fm-result-board-tilt">
+        <div className="fm-result-board" ref={board}>
         <img className="fm-result-board-image" src="/result/corkboard.png" alt="" />
         <FullMotionResultQuestion1 item={vibe} slot={slots[0]} answer={answers[0]} />
         <FullMotionResultQuestion2 slot={slots[1]} answer={answers[1]} />
         <FullMotionResultQuestion3 slot={slots[2]} answer={answers[2]} />
         <FullMotionResultQuestion4 slot={slots[3]} answer={answers[3]} />
         <FullMotionResultQuestion5 slot={slots[4]} answer={answers[4]} />
+        {playerName.trim() && <div className="fm-result-player-name" data-result-player-name="true">{playerName}</div>}
+        <div className="fm-result-quote" data-result-quote="true">{quote.text}</div>
         <img className="fm-result-vision-board-sticker" src="/result/vision-board-27-collage.png" alt="" />
+        </div>
+      </TiltCard>
+      <div className="fm-result-actions fm-result-actions--new">
+        <CommonButton className="fm-result-action fm-result-action--save" variant="outline" disabled={saving || pending}
+          onClick={() => act('download')}>
+          <span>LƯU<br />VISION BOARD</span>
+        </CommonButton>
+        <CommonButton className="fm-result-action fm-result-action--share" variant="primary" disabled={saving || pending || failed}
+          onClick={() => act('share')}>
+          <span>SHARE LÊN TƯỜNG NHÀ<br />2027 ĐẢM BẢO MƯỢT MÀ</span>
+        </CommonButton>
+        <CommonButton className="fm-result-action fm-result-action--zalo" variant="outline" disabled={pending}
+          onClick={() => { if (zaloOaUrl) window.open(zaloOaUrl, '_blank', 'noopener,noreferrer') }}>
+          <span>ĐĂNG KÝ ZALO OA<br />CẬP NHẬT TIN COOL TỪ SANYO</span>
+        </CommonButton>
       </div>
-      <div className="fm-result-actions">
+      <div className="fm-result-actions fm-result-actions--legacy">
         <CommonButton variant="outline" disabled={pending} onClick={onBack} icon={<ArrowLeft />} iconPosition="start">Xem lại</CommonButton>
         {failed ? <CommonButton onClick={() => void result.retry()}>Thử lại</CommonButton> : <>
           <CommonButton disabled={saving || pending} onClick={() => act('download')} icon={<Download />}>Tải về máy</CommonButton>

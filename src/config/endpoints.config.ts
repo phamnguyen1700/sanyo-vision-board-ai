@@ -34,6 +34,7 @@ export const endpoints = {
   players: {
     manifest: '/players/manifest',
     detail: (id: string) => `/players/${id}`,
+    imageQueue: (id: string) => `/players/${id}/image-queue`,
     generateImage: (id: string) => `/players/${id}/images/generate`,
   },
   questions: {

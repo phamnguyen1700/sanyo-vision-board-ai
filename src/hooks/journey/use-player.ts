@@ -17,6 +17,10 @@ export function usePlayerResult(playerId?: string) {
     queryKey: queryKeys.journey.player(playerId || 'empty'),
     queryFn: ({ signal }) => playerService.get(playerId!, signal),
     enabled: Boolean(playerId),
+    refetchInterval: (query) => {
+      const images = query.state.data?.images ?? []
+      return images.some((image) => image.status === 'processing' || image.status === 'queued') ? 10000 : false
+    },
   })
 }
 

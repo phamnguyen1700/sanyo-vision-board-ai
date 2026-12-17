@@ -1,5 +1,6 @@
 // Use the rendered centers and cumulative rotations so exported frames follow the CSS collage.
 export async function exportBoard(board: HTMLElement) {
+  await document.fonts.ready
   const elements = Array.from(board.querySelectorAll<HTMLElement>('img, .fm-result-photo, .fm-result-q1-vibe'))
   const photos = board.querySelectorAll('[data-result-photo]')
   if (photos.length !== 5 || board.querySelector('.fm-image-state')) throw new Error('pending')
@@ -78,13 +79,6 @@ export async function exportBoard(board: HTMLElement) {
     ctx.shadowColor = style.boxShadow.includes('none') ? 'transparent' : '#33221744'
     ctx.shadowBlur = 8
     ctx.shadowOffsetY = 3
-    ctx.fillStyle = style.backgroundColor
-    ctx.strokeStyle = style.borderColor
-    ctx.lineWidth = Math.max(1, parseFloat(style.borderTopWidth) || 1)
-    ctx.beginPath()
-    ctx.roundRect(-width / 2, -height / 2, width, height, parseFloat(style.borderRadius) || 2)
-    ctx.fill()
-    ctx.stroke()
     ctx.shadowColor = 'transparent'
     ctx.fillStyle = style.color
     ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
@@ -103,7 +97,68 @@ export async function exportBoard(board: HTMLElement) {
     }
     if (line) lines.push(line)
     const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.2
-    lines.forEach((text, index) => ctx.fillText(text, 0, (index - (lines.length - 1) / 2) * lineHeight, maxWidth))
+    ctx.strokeStyle = '#fff'
+    ctx.lineWidth = parseFloat(style.getPropertyValue('-webkit-text-stroke-width')) || 3
+    ctx.lineJoin = 'round'
+    lines.forEach((text, index) => {
+      const y = (index - (lines.length - 1) / 2) * lineHeight
+      ctx.strokeText(text, 0, y)
+      ctx.fillText(text, 0, y)
+    })
+    ctx.restore()
+  }
+  const quote = board.querySelector<HTMLElement>('.fm-result-quote')
+  if (quote) {
+    const rect = quote.getBoundingClientRect()
+    const style = getComputedStyle(quote)
+    let rotation = 0
+    for (let node: HTMLElement | null = quote; node && node !== board; node = node.parentElement) {
+      const transform = getComputedStyle(node).transform
+      if (transform === 'none') continue
+      const matrix = new DOMMatrix(transform)
+      rotation += Math.atan2(matrix.b, matrix.a)
+    }
+    const fontSize = parseFloat(style.fontSize)
+    const lines = (quote.textContent || '').split('\n')
+    const lineHeight = fontSize * 1.2
+    ctx.save()
+    ctx.translate((rect.left + rect.width / 2 - box.left) / scale, (rect.top + rect.height / 2 - box.top) / scale)
+    ctx.rotate(rotation)
+    ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.lineWidth = 2
+    ctx.strokeStyle = '#fff'
+    ctx.fillStyle = style.color
+    lines.forEach((text, index) => {
+      const y = (index - (lines.length - 1) / 2) * lineHeight
+      ctx.strokeText(text, 0, y)
+      ctx.fillText(text, 0, y)
+    })
+    ctx.restore()
+  }
+  const playerName = board.querySelector<HTMLElement>('.fm-result-player-name')
+  if (playerName) {
+    const rect = playerName.getBoundingClientRect()
+    const style = getComputedStyle(playerName)
+    let rotation = 0
+    for (let node: HTMLElement | null = playerName; node && node !== board; node = node.parentElement) {
+      const transform = getComputedStyle(node).transform
+      if (transform === 'none') continue
+      const matrix = new DOMMatrix(transform)
+      rotation += Math.atan2(matrix.b, matrix.a)
+    }
+    ctx.save()
+    ctx.translate((rect.left + rect.width / 2 - box.left) / scale, (rect.top + rect.height / 2 - box.top) / scale)
+    ctx.rotate(rotation)
+    ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.lineWidth = 2
+    ctx.strokeStyle = '#fff'
+    ctx.fillStyle = style.color
+    ctx.strokeText(playerName.textContent || '', 0, 0)
+    ctx.fillText(playerName.textContent || '', 0, 0)
     ctx.restore()
   }
   return new Promise<File>((resolve, reject) => canvas.toBlob(blob => {

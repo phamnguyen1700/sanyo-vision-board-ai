@@ -23,12 +23,11 @@ export function FullMotionInfoForm({ identity, onChange }: { identity: Identity;
           <option value="" disabled>NAM/NỮ</option>
           <option value="Nữ">Nữ</option>
           <option value="Nam">NAM</option>
-          <option value="Không muốn nói">Khác</option>
         </select>
       </label>
 
       <label className="fm-info-field">
-        <span>3. Cho SANYO xin thông tin liên lạc với!</span>
+          <span>3. Mình điền số điện thoại ở đây nè</span>
         <input
           name="phone" value={identity.phone} onChange={e => onChange({ phone: e.target.value })}
           type="tel"

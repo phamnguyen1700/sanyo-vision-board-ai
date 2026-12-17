@@ -26,8 +26,10 @@ export function FullMotionQ4({
 }: Props) {
   return (
     <article className="fm-question-step-motion fm-q4-sheet fm-question-step-motion--travel">
-      <img className="fm-question-step-paper" src="/q2-5/to-giay-kem.png" alt="" aria-hidden="true" />
-      <img className="fm-question-step-aircon-wind" src="/q2-5/may-lanh-gio.png" alt="" aria-hidden="true" />
+      <div className="fm-question-step-background" aria-hidden="true">
+        <img className="fm-question-step-paper" src="/q2-5/to-giay-kem.png" alt="" />
+        <img className="fm-question-step-aircon-wind" src="/q2-5/may-lanh-gio.png" alt="" />
+      </div>
       <div className="fm-question-step-content">
         <TravelQuestionText question={question} flowNumber={flowNumber} />
         <TravelQuestionForm

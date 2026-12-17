@@ -1,6 +1,6 @@
 import { endpoints } from '@/config/endpoints.config'
 import { apiClient } from '@/lib/api/client'
-import type { PlayerCustomImageGenerateRequest, PlayerImageResponse, PlayerManifestRequest, PlayerResponse } from '@/types/player.types'
+import type { PlayerCustomImageGenerateRequest, PlayerImageQueueItem, PlayerImageResponse, PlayerManifestRequest, PlayerResponse } from '@/types/player.types'
 
 export const playerService = {
   manifest: async (payload: PlayerManifestRequest) => {
@@ -11,6 +11,12 @@ export const playerService = {
     const response = await apiClient.get<PlayerResponse>(
       endpoints.players.detail(playerId),
       signal ? { signal } : undefined,
+    )
+    return response.data
+  },
+  getImageQueue: async (playerId: string, signal?: AbortSignal) => {
+    const response = await apiClient.get<PlayerImageQueueItem[]>(
+      endpoints.players.imageQueue(playerId), signal ? { signal } : undefined,
     )
     return response.data
   },

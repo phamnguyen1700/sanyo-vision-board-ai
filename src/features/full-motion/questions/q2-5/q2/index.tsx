@@ -26,9 +26,11 @@ export function FullMotionQ2({
 }: Props) {
   return (
     <article className="fm-question-step-motion fm-q2-sheet fm-question-step-motion--career">
-      <img className="fm-question-step-red-paper" src="/q2-5/giay-lot-do.png" alt="" aria-hidden="true" />
-      <img className="fm-question-step-paper" src="/q2-5/to-giay-kem.png" alt="" aria-hidden="true" />
-      <img className="fm-question-step-aircon-wind" src="/q2-5/may-lanh-gio.png" alt="" aria-hidden="true" />
+      <div className="fm-question-step-background" aria-hidden="true">
+        <img className="fm-question-step-red-paper" src="/q2-5/giay-lot-do.png" alt="" />
+        <img className="fm-question-step-paper" src="/q2-5/to-giay-kem.png" alt="" />
+        <img className="fm-question-step-aircon-wind" src="/q2-5/may-lanh-gio.png" alt="" />
+      </div>
       <div className="fm-question-step-content">
         <CareerQuestionText question={question} flowNumber={flowNumber} />
         <CareerQuestionForm

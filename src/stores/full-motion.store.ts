@@ -19,9 +19,9 @@ export const useFullMotionStore = create<State>((set, get) => ({
   session: null,
   demo: false,
   restore() {
-    // The primary flow is currently a frontend-only demo; it must not submit to the API.
-    const demo = true
-    set({ demo, session: readSession(demoKey) ?? empty() })
+    // Use the complete API-backed flow so every question and answer is rendered.
+    const demo = false
+    set({ demo, session: readSession(demo ? demoKey : undefined) ?? empty() })
   },
   update(patch) {
     const { session, demo } = get()

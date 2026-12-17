@@ -17,7 +17,8 @@ export function FullMotion() {
       const height = page.clientHeight
       const scale = Math.min(width / 1440, height / 990)
       page.style.setProperty('--fm-scale', String(scale))
-      page.style.setProperty('--fm-header-height', `${90 * scale}px`)
+      const headerHeight = Math.min(90, Math.max(56, width / 16))
+      page.style.setProperty('--fm-header-height', `${headerHeight}px`)
     }
     resize()
     const observer = new ResizeObserver(resize)
@@ -37,20 +38,8 @@ export function FullMotion() {
         <a className="fm-logo" href="#top" aria-label="SANYO dau trang">
           <img src="/sanyo-logo.png" alt="SANYO" />
         </a>
-        <div className="fm-hero-badges" aria-label="2027 MANIFEST VISION BOARD 2027">
-          <span className="fm-pill">2027 MANIFEST VISION BOARD</span>
-          <span className="fm-year-digits" aria-hidden="true">
-            {[2, 0, 2, 7].map((digit, digitIndex) => (
-              <span className="fm-year-digit" key={`${digit}-${digitIndex}`}>
-                {digit}
-              </span>
-            ))}
-          </span>
-        </div>
         <a className="fm-brand-note" href="#top">
-          JAPAN
-          <br />
-          <b>QUALITY</b>
+          <img src="/JAPAN%20QUALITY%20for%20Sanyo.png" alt="JAPAN QUALITY" />
         </a>
       </header>
       {session && <FullMotionFlow key={session.boardId} session={session} demo={demo} />}

@@ -1,6 +1,8 @@
 "use client";
 
 import type { Identity } from '@/lib/vision-session'
+import { useRef, useState } from 'react'
+import { CommonButton } from '@/components/common/button'
 import { FullMotionInfoForm } from "./components/full-motion-info-form";
 import { FullMotionInfoHeading } from "./components/full-motion-info-heading";
 import { FullMotionInfoPolicySelect } from "./components/full-motion-info-policy-select";
@@ -13,6 +15,12 @@ type Props = {
 }
 
 export function FullMotionInfo({ identity, onChange, onNext, error }: Props) {
+  const carousel = useRef<HTMLDivElement>(null)
+  const [slide, setSlide] = useState(0)
+  function showSlide(index: number) {
+    const track = carousel.current
+    if (track) track.scrollTo({ left: index * track.clientWidth, behavior: 'smooth' })
+  }
   return (
     <section className="fm-info-section">
       <div className="fm-info-frame">
@@ -26,9 +34,35 @@ export function FullMotionInfo({ identity, onChange, onNext, error }: Props) {
         <div className="fm-info-content">
           <FullMotionInfoHeading />
 
-          <form className="fm-info-layout" noValidate onSubmit={event => { event.preventDefault(); onNext() }}>
-            <FullMotionInfoForm identity={identity} onChange={onChange} />
-            <FullMotionInfoPolicySelect identity={identity} onChange={onChange} />
+          <form className="fm-info-layout" noValidate onSubmit={event => {
+            event.preventDefault()
+            if (window.matchMedia('(max-width: 720px)').matches && slide === 0) {
+              showSlide(1)
+              return
+            }
+            onNext()
+          }}
+            onTouchStart={event => { if (window.matchMedia('(max-width: 720px)').matches) event.stopPropagation() }}
+            onTouchMove={event => { if (window.matchMedia('(max-width: 720px)').matches) event.stopPropagation() }}
+            onTouchEnd={event => { if (window.matchMedia('(max-width: 720px)').matches) event.stopPropagation() }}>
+            <div className="fm-info-carousel" data-slide={slide} ref={carousel} onScroll={event => {
+              const track = event.currentTarget
+              if (track.clientWidth) setSlide(Math.round(track.scrollLeft / track.clientWidth))
+            }}>
+              <div className="fm-info-slide fm-info-slide--form">
+                <FullMotionInfoForm identity={identity} onChange={onChange} />
+              </div>
+              <div className="fm-info-slide fm-info-slide--policy">
+                <FullMotionInfoPolicySelect identity={identity} onChange={onChange} />
+                <div className="fm-info-mobile-controls">
+                  <CommonButton type="button" variant="outline" onClick={() => showSlide(0)}>← Quay lại</CommonButton>
+                  <CommonButton type="submit">Bắt đầu →</CommonButton>
+                </div>
+              </div>
+            </div>
+            {slide === 0 && <div className="fm-info-mobile-controls">
+              <CommonButton type="button" onClick={() => showSlide(1)}>Tiếp tục →</CommonButton>
+            </div>}
           </form>
           {error && <p role="alert" className="fm-message">{error}</p>}
         </div>

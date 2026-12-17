@@ -1,11 +1,11 @@
-"use client"
+"use client";
 
-import { useEffect, useMemo, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
-import { X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { ReactNode } from "react";
+import { X } from "lucide-react";
 
-import { Input } from '@/components/ui/input'
-import { Skeleton } from '@/components/ui/skeleton'
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -13,36 +13,36 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table'
+} from "@/components/ui/table";
 
 export interface SearchableTableColumn<T> {
-  key: string
-  header: string
-  cell: (row: T) => ReactNode
+  key: string;
+  header: string;
+  cell: (row: T) => ReactNode;
 }
 
 export interface InfiniteTableOptions {
-  hasMore: boolean
-  isLoading: boolean
-  onLoadMore: () => void
+  hasMore: boolean;
+  isLoading: boolean;
+  onLoadMore: () => void;
 }
 
 interface SearchableDataTableProps<T> {
-  rows: T[]
-  columns: SearchableTableColumn<T>[]
-  getRowKey: (row: T) => string
-  getSearchText: (row: T) => string
-  title?: string
-  headerAction?: ReactNode
-  toolbarEnd?: ReactNode
-  searchPlaceholder?: string
-  emptyMessage?: string
-  onRowClick?: (row: T) => void
-  isLoading?: boolean
-  searchMode?: 'local' | 'server'
-  searchValue?: string
-  onSearchChange?: (value: string) => void
-  infiniteScroll?: InfiniteTableOptions
+  rows: T[];
+  columns: SearchableTableColumn<T>[];
+  getRowKey: (row: T) => string;
+  getSearchText: (row: T) => string;
+  title?: string;
+  headerAction?: ReactNode;
+  toolbarEnd?: ReactNode;
+  searchPlaceholder?: string;
+  emptyMessage?: string;
+  onRowClick?: (row: T) => void;
+  isLoading?: boolean;
+  searchMode?: "local" | "server";
+  searchValue?: string;
+  onSearchChange?: (value: string) => void;
+  infiniteScroll?: InfiniteTableOptions;
 }
 
 export function SearchableDataTable<T>({
@@ -53,45 +53,49 @@ export function SearchableDataTable<T>({
   title,
   headerAction,
   toolbarEnd,
-  searchPlaceholder = 'Tìm kiếm',
-  emptyMessage = 'Không có dữ liệu',
+  searchPlaceholder = "Tìm kiếm",
+  emptyMessage = "Không có dữ liệu",
   onRowClick,
   isLoading = false,
-  searchMode = 'local',
+  searchMode = "local",
   searchValue,
   onSearchChange,
   infiniteScroll,
 }: SearchableDataTableProps<T>) {
-  const [search, setSearch] = useState('')
-  const scrollRootRef = useRef<HTMLDivElement>(null)
-  const loadMoreRef = useRef<HTMLDivElement>(null)
-  const activeSearch = searchValue ?? search
-  const normalizedSearch = activeSearch.trim().toLowerCase()
+  const [search, setSearch] = useState("");
+  const scrollRootRef = useRef<HTMLDivElement>(null);
+  const loadMoreRef = useRef<HTMLDivElement>(null);
+  const activeSearch = searchValue ?? search;
+  const normalizedSearch = activeSearch.trim().toLowerCase();
   const filteredRows = useMemo(
     () =>
-      searchMode === 'local' && normalizedSearch
-        ? rows.filter((row) => getSearchText(row).toLowerCase().includes(normalizedSearch))
+      searchMode === "local" && normalizedSearch
+        ? rows.filter((row) =>
+            getSearchText(row).toLowerCase().includes(normalizedSearch),
+          )
         : rows,
     [getSearchText, normalizedSearch, rows, searchMode],
-  )
+  );
 
   useEffect(() => {
-    const sentinel = loadMoreRef.current
-    const root = scrollRootRef.current
-    if (!sentinel || !root || !infiniteScroll?.hasMore) return
+    const sentinel = loadMoreRef.current;
+    const root = scrollRootRef.current;
+
+    if (!sentinel || !root || !infiniteScroll?.hasMore) return;
 
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting && !infiniteScroll.isLoading) {
-          infiniteScroll.onLoadMore()
+          infiniteScroll.onLoadMore();
         }
       },
-      { root, rootMargin: '0px 0px 8rem' },
-    )
+      { root, rootMargin: "0px 0px 128px 0px" },
+    );
 
-    observer.observe(sentinel)
-    return () => observer.disconnect()
-  }, [infiniteScroll])
+    observer.observe(sentinel);
+
+    return () => observer.disconnect();
+  }, [infiniteScroll]);
 
   return (
     <div className="cms-common-data-table">
@@ -106,9 +110,9 @@ export function SearchableDataTable<T>({
           <Input
             value={activeSearch}
             onChange={(event) => {
-              const value = event.target.value
-              setSearch(value)
-              onSearchChange?.(value)
+              const value = event.target.value;
+              setSearch(value);
+              onSearchChange?.(value);
             }}
             placeholder={searchPlaceholder}
             aria-label={searchPlaceholder}
@@ -120,8 +124,8 @@ export function SearchableDataTable<T>({
               className="cms-common-data-table__clear"
               aria-label="Xóa nội dung tìm kiếm"
               onClick={() => {
-                setSearch('')
-                onSearchChange?.('')
+                setSearch("");
+                onSearchChange?.("");
               }}
             >
               <X />
@@ -166,7 +170,10 @@ export function SearchableDataTable<T>({
               ))
             ) : (
               <TableRow>
-                <TableCell className="cms-common-data-table__empty" colSpan={columns.length}>
+                <TableCell
+                  className="cms-common-data-table__empty"
+                  colSpan={columns.length}
+                >
                   {emptyMessage}
                 </TableCell>
               </TableRow>
@@ -174,11 +181,15 @@ export function SearchableDataTable<T>({
           </TableBody>
         </Table>
         {infiniteScroll ? (
-          <div ref={loadMoreRef} className="cms-common-data-table__load-more" aria-live="polite">
-            {infiniteScroll.isLoading ? 'Đang tải thêm...' : null}
+          <div
+            ref={loadMoreRef}
+            className="cms-common-data-table__load-more"
+            aria-live="polite"
+          >
+            {infiniteScroll.isLoading ? "Đang tải thêm..." : null}
           </div>
         ) : null}
       </div>
     </div>
-  )
+  );
 }

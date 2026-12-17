@@ -3,3 +3,14 @@ node_modules/
 .env*
 !.env.example
 *.tsbuildinfo
+
+# Local development logs
+fe-dev.log
+fe-dev-error.log
+
+# Temporary generated outputs
+.codex-sheet-output/
+output/
+outputs/
+tmp/
+result-current.webp

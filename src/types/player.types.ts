@@ -22,8 +22,10 @@ export type PlayerAnswerResponse = {
 export type PlayerImageResponse = {
   questionCode: string
   answerId: string | null
-  imageKey: string
-  imageUrl: string
+  imageKey: string | null
+  imageUrl: string | null
+  status?: 'queued' | 'processing' | 'completed' | 'failed'
+  errorMessage?: string | null
 }
 
 export type PlayerResponse = {
@@ -43,3 +45,10 @@ export type PlayerCustomImageGenerateRequest = {
 }
 
 export type PlayerImageGenerationStatus = 'loading' | 'loaded' | 'error'
+
+export type PlayerImageQueueItem = {
+  questionCode: string
+  status: string
+  queuePosition: number | null
+  estimatedWaitSeconds: number | null
+}

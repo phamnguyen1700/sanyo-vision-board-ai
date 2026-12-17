@@ -38,6 +38,7 @@ export function FullMotionFlow({ session, demo }: { session: Session; demo: bool
     !data.ready && index > 2 ? 2 :
     data.ready && index > 2 && !data.vibes.some(v => v.id === answers.vibe) ? 2 : index
   const vibe = data.vibes.find(v => v.id === answers.vibe)
+  const vibeIndex = data.vibes.findIndex(v => v.id === answers.vibe)
   const blocked = moving || result.pending
 
   useLayoutEffect(() => {
@@ -143,13 +144,13 @@ export function FullMotionFlow({ session, demo }: { session: Session; demo: bool
         inactive={page < 3 || page > 6} error={error} />
       <div className="fm-screen" id="review" inert={page !== 7}>
         <div className="fm-grid">
-          <FullMotionReview vibe={vibe} answers={answers} questions={data.questions} onBack={back}
+          <FullMotionReview vibe={vibe} vibeIndex={vibeIndex} answers={answers} questions={data.questions} onBack={back}
             onEdit={i => go(i + 2, true)} onManifest={() => { if (!blocked) void result.manifest() }} />
         </div>
       </div>
       <div className="fm-screen" id="result" inert={page !== 8}>
         <div className="fm-grid">
-          {vibe && (page === 8 || session.playerId) && <FullMotionResult vibe={vibe} result={result}
+          {vibe && (page === 8 || session.playerId) && <FullMotionResult vibe={vibe} playerName={session.identity.name} result={result}
             answers={[vibe.note, ...data.questions.map(question => {
               const selected = answers[question.id]
               const option = question.answers.find(item => item.id === selected)

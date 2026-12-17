@@ -114,7 +114,7 @@ export function CmsThemeProvider({
             ? 'Arial, sans-serif'
             : glassSettings.fontFamily === 'trebuchet'
               ? '"Trebuchet MS", sans-serif'
-              : 'ui-sans-serif, system-ui, sans-serif',
+              : '"SVN Univers", sans-serif',
         '--cms-text-weight': glassSettings.fontWeight,
         '--cms-text-display': `${glassSettings.textDisplay}rem`,
         '--cms-text-title': `${glassSettings.textTitle}rem`,
