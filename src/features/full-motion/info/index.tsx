@@ -1,26 +1,86 @@
-"use client";
+'use client'
 
 import type { Identity } from '@/lib/vision-session'
+import { identitySchema } from '@/lib/vision-session'
 import { useRef, useState } from 'react'
 import { CommonButton } from '@/components/common/button'
-import { FullMotionInfoForm } from "./components/full-motion-info-form";
-import { FullMotionInfoHeading } from "./components/full-motion-info-heading";
-import { FullMotionInfoPolicySelect } from "./components/full-motion-info-policy-select";
+import { FullMotionInfoForm } from './components/full-motion-info-form'
+import { FullMotionInfoHeading } from './components/full-motion-info-heading'
+import { FullMotionInfoPolicySelect } from './components/full-motion-info-policy-select'
 
 type Props = {
   identity: Identity
   onChange: (patch: Partial<Identity>) => void
   onNext: () => void
+  onError: (message: string) => void
   error: string
 }
 
-export function FullMotionInfo({ identity, onChange, onNext, error }: Props) {
+const identityErrorMessages: Record<string, string> = {
+  name: 'Bạn ơi, bí danh của bạn là gì ạ?',
+  gender: 'Bạn ơi, SANYO xưng hô với bạn sao nè?',
+  phone: 'Cho tui xin số điện thoại đi người ơi ~~',
+}
+
+export function FullMotionInfo({ identity, onChange, onNext, onError, error }: Props) {
   const carousel = useRef<HTMLDivElement>(null)
   const [slide, setSlide] = useState(0)
+
   function showSlide(index: number) {
     const track = carousel.current
     if (track) track.scrollTo({ left: index * track.clientWidth, behavior: 'smooth' })
   }
+
+  function validateIdentityFields() {
+    const parsed = identitySchema.safeParse(identity)
+    if (parsed.success) return true
+
+    const field = String(parsed.error.issues[0]?.path[0] ?? '')
+    return field
+  }
+
+  function getIdentityError() {
+    const result = validateIdentityFields()
+    if (result === true) return ''
+    return identityErrorMessages[result] ?? 'Bạn ơi, mình điền đủ thông tin trước nhé.'
+  }
+
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+
+    const isMobile = window.matchMedia('(max-width: 720px)').matches
+    if (!isMobile) {
+      onError('')
+      onNext()
+      return
+    }
+
+    if (slide === 0) {
+      const validationError = getIdentityError()
+      if (validationError) {
+        onError(validationError)
+        return
+      }
+      onError('')
+      showSlide(1)
+      return
+    }
+
+    if (!identity.privacyConsent) {
+      onError('Bạn ơi nhớ đọc các điều lưu ý của SANYO nhen')
+      return
+    }
+
+    const validationError = getIdentityError()
+    if (validationError) {
+      onError(validationError)
+      return
+    }
+
+    onError('')
+    onNext()
+  }
+
   return (
     <section className="fm-info-section">
       <div className="fm-info-frame">
@@ -34,21 +94,23 @@ export function FullMotionInfo({ identity, onChange, onNext, error }: Props) {
         <div className="fm-info-content">
           <FullMotionInfoHeading />
 
-          <form className="fm-info-layout" noValidate onSubmit={event => {
-            event.preventDefault()
-            if (window.matchMedia('(max-width: 720px)').matches && slide === 0) {
-              showSlide(1)
-              return
-            }
-            onNext()
-          }}
+          <form
+            className="fm-info-layout"
+            noValidate
+            onSubmit={handleSubmit}
             onTouchStart={event => { if (window.matchMedia('(max-width: 720px)').matches) event.stopPropagation() }}
             onTouchMove={event => { if (window.matchMedia('(max-width: 720px)').matches) event.stopPropagation() }}
-            onTouchEnd={event => { if (window.matchMedia('(max-width: 720px)').matches) event.stopPropagation() }}>
-            <div className="fm-info-carousel" data-slide={slide} ref={carousel} onScroll={event => {
-              const track = event.currentTarget
-              if (track.clientWidth) setSlide(Math.round(track.scrollLeft / track.clientWidth))
-            }}>
+            onTouchEnd={event => { if (window.matchMedia('(max-width: 720px)').matches) event.stopPropagation() }}
+          >
+            <div
+              className="fm-info-carousel"
+              data-slide={slide}
+              ref={carousel}
+              onScroll={event => {
+                const track = event.currentTarget
+                if (track.clientWidth) setSlide(Math.round(track.scrollLeft / track.clientWidth))
+              }}
+            >
               <div className="fm-info-slide fm-info-slide--form">
                 <FullMotionInfoForm identity={identity} onChange={onChange} />
               </div>
@@ -60,13 +122,15 @@ export function FullMotionInfo({ identity, onChange, onNext, error }: Props) {
                 </div>
               </div>
             </div>
-            {slide === 0 && <div className="fm-info-mobile-controls">
-              <CommonButton type="button" onClick={() => showSlide(1)}>Tiếp tục →</CommonButton>
-            </div>}
+            {slide === 0 && (
+              <div className="fm-info-mobile-controls">
+                <CommonButton type="submit">Tiếp tục →</CommonButton>
+              </div>
+            )}
           </form>
           {error && <p role="alert" className="fm-message">{error}</p>}
         </div>
       </div>
     </section>
-  );
+  )
 }

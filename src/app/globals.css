@@ -3839,6 +3839,7 @@ body:has(.fm-page) {
   overflow: hidden;
   overscroll-behavior: none;
 }
+
 .fm-header {
   height: var(--fm-header-height);
   padding: 0 max(24px, calc((100vw - 1440px) / 2 + 96px));
@@ -4209,14 +4210,23 @@ body:has(.fm-page) {
     position: relative;
     top: 0;
     left: auto;
-    place-items: center;
+    place-items: start center;
     grid-template-rows: minmax(0, 1fr);
+    width: 1440px;
     height: 100%;
     min-height: 0;
-    padding-block: clamp(12px, 3dvh, 28px);
+    /* The screen already owns the 16px four-sided safe area. Do not add a
+       second horizontal inset inside the scaled home canvas. */
+    padding: 120px 0 24px;
     box-sizing: border-box;
     transform: scale(var(--fm-scale));
     transform-origin: center top;
+  }
+
+  .fm-screen#top .fm-hero {
+    width: 100%;
+    min-height: 0;
+    justify-content: flex-start;
   }
 
   .fm-screen#top .fm-hero {
@@ -4224,8 +4234,29 @@ body:has(.fm-page) {
   }
 
   .fm-screen#top .fm-hero-copy {
+    width: min(1360px, calc((100vw - 32px) / var(--fm-scale)));
     transform: none;
-    zoom: calc(var(--fm-home-text-scale) / 0.9);
+    zoom: 1;
+  }
+
+  .fm-screen#top .fm-home-text-block {
+    width: 100%;
+  }
+
+  .fm-screen#top .fm-home-badges {
+    transform: scale(1.2);
+    transform-origin: center top;
+  }
+
+  .fm-screen#top .fm-eyebrow {
+    font-size: 42px;
+  }
+
+  .fm-screen#top .fm-hero h1 {
+    width: min(1240px, 100%);
+    font-size: 64px;
+    line-height: 1.08;
+    text-wrap: balance;
   }
 
   .fm-screen#top .fm-home-stack {
@@ -4246,7 +4277,7 @@ body:has(.fm-page) {
   }
 
   .fm-screen#top .fm-board-wrap {
-    width: min(1400px, calc((100vw - 20px) / var(--fm-scale)));
+    width: 100%;
     margin-top: 0;
   }
 
@@ -4616,9 +4647,9 @@ body:has(.fm-page) {
   .fm-screen#your-vibe .fm-grid {
     top: 0;
     width: 720px;
-    height: calc((100dvh - var(--fm-header-height)) / (100vw / 720px));
+    height: calc((100dvh - var(--fm-header-height) - 32px) / ((100vw - 32px) / 720px));
     grid-template: minmax(0, 1fr) / 720px;
-    transform: scale(calc(100vw / 720px));
+    transform: scale(calc((100vw - 32px) / 720px));
     transform-origin: center;
   }
   .fm-screen#your-vibe .fm-q1-section {
@@ -4665,7 +4696,7 @@ body:has(.fm-page) {
 
 @media (max-width: 720px) {
   .fm-screen#info .fm-grid {
-    --fm-info-mobile-scale: calc(100vw / 720px);
+    --fm-info-mobile-scale: calc((100vw - 32px) / 720px);
     top: -20px;
     width: 720px;
     height: calc(
@@ -9065,20 +9096,29 @@ body:has(.cms-theme.dark) {
 }
 .fm-review-q2 {
   position: relative;
+  isolation: isolate;
   display: grid;
   place-items: center;
   width: 100%;
   height: calc(60.606cqw + 25px);
   padding: 18px 24px 30px;
   box-sizing: border-box;
-  background: linear-gradient(145deg, #fff 0%, #f5f4f1 100%);
-  border: 1px solid #d7d5d0;
-  box-shadow:
-    2px 5px 9px #211b172e,
-    inset 0 0 0 3px #fff9;
   transform: rotate(-4deg);
 }
+.fm-review-q2-paper {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  filter: drop-shadow(2px 5px 5px #211b1740);
+  pointer-events: none;
+}
 .fm-review-q2-answer {
+  max-width: 88%;
+  position: relative;
+  z-index: 1;
   max-width: 88%;
   margin: 0;
   color: #161412;
@@ -9091,6 +9131,7 @@ body:has(.cms-theme.dark) {
 }
 .fm-review-q2-tape {
   position: absolute;
+  z-index: 2;
   right: -18px;
   bottom: 22%;
   padding: 6px 15px;
@@ -9521,12 +9562,19 @@ button.fm-image-state {
   }
 }
 @media (max-width: 720px) {
-  .fm-viewport {
-    touch-action: none;
+  /* Every mobile screen has the same safe area on all four sides. Keep the
+     flex item full-width so the padding cannot make the page drift sideways. */
+  .fm-screen,
+  .fm-question-scroll-track {
+    width: 100%;
+    min-width: 0;
+    padding: 16px;
+    box-sizing: border-box;
+    align-self: stretch;
   }
 
   .fm-screen#review .fm-grid {
-    --fm-review-mobile-scale: calc(100vw / 720px);
+    --fm-review-mobile-scale: calc((100vw - 32px) / 720px);
     top: 0;
     width: 720px;
     height: calc(
@@ -9537,9 +9585,9 @@ button.fm-image-state {
     transform-origin: center;
   }
   .fm-screen#review .fm-review-frame {
-    width: 720px;
+    width: calc(720px - 48px);
     height: calc(
-      (100dvh - var(--fm-header-height) - 24px) / var(--fm-review-mobile-scale)
+      (100dvh - var(--fm-header-height) - 24px) / var(--fm-review-mobile-scale) - 48px
     );
     min-height: 1040px;
     aspect-ratio: auto;
@@ -9571,13 +9619,13 @@ button.fm-image-state {
   .fm-screen#review .fm-review-q1-position {
     top: 5%;
     left: 3%;
-    width: 245px;
+    width: 230px;
   }
   .fm-screen#review .fm-review-q4-position {
     top: 9%;
     left: auto;
-    right: 2%;
-    width: 230px;
+    right: calc(2% - 20px);
+    width: 284px;
   }
   .fm-screen#review .fm-review-text-position {
     position: absolute;
@@ -9608,20 +9656,22 @@ button.fm-image-state {
     margin-top: 24px;
   }
   .fm-screen#review .fm-review-q3-position {
-    top: 70%;
-    left: 0;
-    width: 240px;
+    top: calc(70% - 60px);
+    left: -10px;
+    width: 294px;
+    transform: none;
   }
   .fm-screen#review .fm-review-q2-position {
-    top: 77%;
-    left: 34%;
-    width: 215px;
+    top: calc(77% + 30px);
+    left: calc(34% - 20px);
+    width: 269px;
   }
   .fm-screen#review .fm-review-q5-position {
-    top: 67%;
+    top: calc(67% - 20px);
     left: auto;
-    right: 0;
-    width: 200px;
+    right: -30px;
+    width: 254px;
+    transform: none;
   }
 }
 .fm-question-step-form input {
@@ -9637,7 +9687,7 @@ button.fm-image-state {
 
 @media (max-width: 720px) {
   .fm-question-scroll-track .fm-grid {
-    --fm-question-mobile-scale: calc(100vw / 720px);
+    --fm-question-mobile-scale: calc((100vw - 32px) / 720px);
     top: 0;
     width: 720px;
     height: calc(
@@ -9779,9 +9829,16 @@ button.fm-image-state {
   width: 100%;
   height: 100%;
 }
+.fm-result-board-zoom {
+  width: 100%;
+  height: 100%;
+}
+.zoom-card__overlay {
+  display: none;
+}
 .fm-result-board-image {
   position: absolute;
-  z-index: 0;
+  z-index: 2;
   inset: 0;
   display: block;
   width: 100%;
@@ -10201,6 +10258,108 @@ body figcaption {
   border-radius: 12px;
   font-size: 14px;
 }
+
+@media (max-width: 720px) {
+  body.zoom-card-open {
+    overflow: hidden;
+  }
+
+  .zoom-card {
+    cursor: zoom-in;
+  }
+
+  .zoom-card__overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: rgb(20 17 15 / 76%);
+  }
+
+  .zoom-card__viewport {
+    position: relative;
+    width: 100vw;
+    height: 100dvh;
+    overflow: hidden;
+    touch-action: none;
+  }
+
+  .zoom-card__content {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: var(--zoom-card-width);
+    height: auto;
+    container-type: inline-size;
+    transform: translate(calc(-50% + var(--zoom-card-pan-x)), calc(-50% + var(--zoom-card-pan-y))) scale(var(--zoom-card-scale));
+    transform-origin: center;
+    will-change: transform;
+  }
+
+  .zoom-card__content.fm-result-board-zoom {
+    width: var(--zoom-card-width);
+    height: auto;
+  }
+
+  .zoom-card__image {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-width: none;
+    pointer-events: none;
+    user-select: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .fm-screen#result .fm-result {
+    gap: 84px;
+  }
+
+  .fm-question-scroll-track .fm-question-step-text h2 {
+    font-size: 40px;
+  }
+
+  .fm-question-scroll-track .fm-question-answer-options {
+    font-size: 25px;
+  }
+
+  .fm-screen#result .fm-result-actions--new {
+    flex-direction: column;
+    gap: 22px;
+    width: 100%;
+    margin-top: 42px;
+  }
+
+  .fm-screen#result .fm-result-actions--new .fm-result-action {
+    width: 220px;
+    max-width: none;
+    justify-content: center;
+    zoom: 3.8;
+    display: flex;
+  }
+
+  .fm-screen#result .fm-result-actions--new .fm-result-action .common-button-face {
+    flex: 0 0 220px;
+    width: 220px;
+    min-width: 220px;
+    box-sizing: border-box;
+  }
+
+  .fm-screen#result .fm-result-actions--new .fm-result-action--zalo .common-button-copy {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .fm-screen#result .fm-result-actions--new .fm-result-action--zalo .common-button-title {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
+}
  
 
 /* Result artwork coordinates, measured against the 1672 x 941 template. */
@@ -10230,4 +10389,10 @@ body figcaption {
 }
 .fm-result-board .fm-result-player-name { z-index:4; top:calc(50% - 120px); left:50%; width:20%; padding:1% 2%; font-size:clamp(9px, 1.5cqw, 20px); transform:translate(-50%, -50%) rotate(-2deg); }
 .fm-result-board .fm-result-quote { z-index:4; top:calc(76% - 10px); left:calc(18.5% - 10px); width:calc(17% + 30px); font-size:clamp(9px, 1.7cqw, 22px); line-height:1.15; }
+
+/* The Vibe carousel remains swipeable; navigation arrow controls stay hidden. */
+.fm-vibe-carousel-button {
+  display: none !important;
+}
+
 

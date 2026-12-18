@@ -86,7 +86,7 @@ export const IdentityForm = forwardRef<IdentityFormHandle, IdentityFormProps>(fu
             <span className="question-number">01</span>
             <span className="question-text">Tên bạn là gì?</span>
             <input {...register('name')} placeholder="Viết tên bạn ở đây" autoComplete="given-name" />
-            {errors.name && <small className="error">{errors.name.message}</small>}
+            {errors.name && <small className="error">Bạn ơi, bí danh của bạn là gì ạ?</small>}
           </label>
           <label className="question-row">
             <span className="question-number">02</span>
@@ -97,7 +97,7 @@ export const IdentityForm = forwardRef<IdentityFormHandle, IdentityFormProps>(fu
               <option>Nam</option>
               <option>Không muốn nói</option>
             </select>
-            {errors.gender && <small className="error">{errors.gender.message}</small>}
+            {errors.gender && <small className="error">Bạn ơi, SANYO xưng hô với bạn sao nè?</small>}
           </label>
           <label className="question-row">
             <span className="question-number">03</span>
@@ -108,7 +108,7 @@ export const IdentityForm = forwardRef<IdentityFormHandle, IdentityFormProps>(fu
               placeholder="Nhập số điện thoại"
               autoComplete="tel"
             />
-            {errors.phone && <small className="error">{errors.phone.message}</small>}
+            {errors.phone && <small className="error">Cho tui xin số điện thoại đi người ơi ~~</small>}
           </label>
         </div>
         <button className="button button--primary question-submit" type="submit">

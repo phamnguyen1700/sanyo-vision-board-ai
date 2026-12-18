@@ -7,6 +7,5 @@ export {
   useManifestPlayer,
   usePlayerImageQueue,
   usePlayerResult,
-  useUpdatePlayerProfile,
   useUpsertPlayerAnswer,
 } from './use-player'

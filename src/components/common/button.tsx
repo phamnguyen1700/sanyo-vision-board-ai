@@ -41,10 +41,10 @@ function ButtonContent({
   ) : null
 
   return (
-    <span className={styles.face}>
+    <span className={cn(styles.face, "common-button-face")}>
       {iconPosition === "start" && iconElement}
-      <span className={styles.copy}>
-        <span className={styles.title}>{children}</span>
+      <span className={cn(styles.copy, "common-button-copy")}>
+        <span className={cn(styles.title, "common-button-title")}>{children}</span>
         {description ? (
           <span className={styles.description}>{description}</span>
         ) : null}

@@ -61,59 +61,45 @@ export function FullMotionQ1VibeSelector({ vibes, vibe, onVibe }: Props) {
   return (
     <div className="fm-q1-vibe-grid">
       <div className="fm-q1-vibe-group" role="group" aria-label="Chọn vibe cho năm 2027">
-        <div className="fm-vibes" ref={track} onTouchStart={event => event.stopPropagation()} onTouchMove={event => event.stopPropagation()} onTouchEnd={event => event.stopPropagation()}>
+        <div className="fm-vibes" ref={track}>
           {vibes.map((item, index) => {
             const slot = index === 0 ? 'left' : index === 1 ? 'center' : 'right'
             const assets = slotAssets[index] ?? item
             return (
-            <button
-              key={item.id}
-              type="button"
-              className={`fm-vibe fm-vibe--${item.color} fm-vibe-slot-${slot} ${vibe === item.id ? 'is-selected' : ''}`}
-              onClick={event => {
-                onVibe(item.id)
-                if (window.matchMedia('(max-width: 720px)').matches) {
-                  const card = event.currentTarget
-                  const element = track.current
-                  if (element) element.scrollTo({ left: card.offsetLeft - element.offsetLeft - (element.clientWidth - card.offsetWidth) / 2, behavior: 'smooth' })
-                }
-              }}
-              aria-pressed={vibe === item.id}
-            >
-              <img className="fm-vibe-pin" src={`/q1/pin-${assets.pin}.png`} alt="" aria-hidden="true" />
-              <div className="fm-vibe-image-wrap">
-                <img className="fm-vibe-image" src={item.image} alt="" />
-                <span className="fm-vibe-note">
-                  <img className="fm-vibe-tape" src={`/q1/tape-${assets.tape}.png`} alt="" aria-hidden="true" />
-                  <small>
-                    <svg className="fm-vibe-note-art" viewBox="0 0 400 60" role="img" aria-label={item.note}>
-                      <text
-                        x="200"
-                        y="39"
-                        textAnchor="middle"
-                        fill="#df2450"
-                        stroke="#fff"
-                        strokeWidth="16"
-                        strokeLinejoin="round"
-                        strokeLinecap="round"
-                        paintOrder="stroke fill"
-                        fontFamily="1FTV VIP DK Cool Crayon, cursive"
-                        fontSize="32"
-                        fontWeight="700"
-                      >
-                        {item.note}
-                      </text>
-                    </svg>
-                  </small>
-                </span>
-              </div>
-              <span className="fm-vibe-check" aria-hidden="true">✓</span>
-            </button>
+              <button
+                key={item.id}
+                type="button"
+                className={`fm-vibe fm-vibe--${item.color} fm-vibe-slot-${slot} ${vibe === item.id ? 'is-selected' : ''}`}
+                onClick={event => {
+                  onVibe(item.id)
+                  if (window.matchMedia('(max-width: 720px)').matches) {
+                    const card = event.currentTarget
+                    const element = track.current
+                    if (element) element.scrollTo({ left: card.offsetLeft - element.offsetLeft - (element.clientWidth - card.offsetWidth) / 2, behavior: 'smooth' })
+                  }
+                }}
+                aria-pressed={vibe === item.id}
+              >
+                <img className="fm-vibe-pin" src={`/q1/pin-${assets.pin}.png`} alt="" aria-hidden="true" />
+                <div className="fm-vibe-image-wrap">
+                  <img className="fm-vibe-image" src={item.image} alt="" />
+                  <span className="fm-vibe-note">
+                    <img className="fm-vibe-tape" src={`/q1/tape-${assets.tape}.png`} alt="" aria-hidden="true" />
+                    <small>
+                      <svg className="fm-vibe-note-art" viewBox="0 0 400 60" role="img" aria-label={item.note}>
+                        <text x="200" y="39" textAnchor="middle" fill="#df2450" stroke="#fff" strokeWidth="16" strokeLinejoin="round" strokeLinecap="round" paintOrder="stroke fill" fontFamily="1FTV VIP DK Cool Crayon, cursive" fontSize="32" fontWeight="700">
+                          {item.note}
+                        </text>
+                      </svg>
+                    </small>
+                  </span>
+                </div>
+                <span className="fm-vibe-check" aria-hidden="true">✓</span>
+              </button>
             )
           })}
         </div>
       </div>
     </div>
-  );
+  )
 }
-

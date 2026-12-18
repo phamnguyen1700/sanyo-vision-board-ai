@@ -16,13 +16,6 @@ export function useCreatePlayerDraft() {
   return useMutation({ mutationFn: playerService.createDraft })
 }
 
-export function useUpdatePlayerProfile() {
-  return useMutation({
-    mutationFn: ({ playerId, ...payload }: { playerId: string } & Parameters<typeof playerService.updateProfile>[1]) =>
-      playerService.updateProfile(playerId, payload),
-  })
-}
-
 export function useUpsertPlayerAnswer() {
   return useMutation({
     mutationFn: ({ playerId, questionCode, ...payload }: { playerId: string; questionCode: string } & Parameters<typeof playerService.upsertAnswer>[2]) =>

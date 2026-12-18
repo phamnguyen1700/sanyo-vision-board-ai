@@ -35,7 +35,6 @@ export const endpoints = {
     draft: '/players/draft',
     manifest: '/players/manifest',
     detail: (id: string) => `/players/${id}`,
-    profile: (id: string) => `/players/${id}/profile`,
     answer: (id: string, questionCode: string) => `/players/${id}/answers/${questionCode}`,
     finalize: (id: string) => `/players/${id}/manifest`,
     imageQueue: (id: string) => `/players/${id}/image-queue`,

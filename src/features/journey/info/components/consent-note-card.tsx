@@ -43,7 +43,7 @@ export function ConsentNoteCard({ value, onChange, showRequiredError = false }: 
           <span>
             {item.content}
             {item.key === 'privacy' && showRequiredError && !value.privacy && (
-              <small className="journey-consent-card__error">Vui lòng đồng ý để tiếp tục.</small>
+              <small className="journey-consent-card__error">Bạn ơi nhớ đọc các điều lưu ý của SANYO nhen</small>
             )}
           </span>
         </label>

@@ -12,6 +12,7 @@ import { PlayerName } from './components/player-name'
 import { AnswerBanner } from './components/answer-banner'
 import { ResultNote } from './components/result-note'
 import { TiltCard } from '@/components/motion/tilt-card'
+import { ZoomCard } from '@/components/motion/zoom-card'
 
 type Props = {
   vibe: VibeCard
@@ -49,6 +50,13 @@ export function FullMotionResult({ vibe, playerName, result, answers, onBack, on
   })
   const zaloOaUrl = process.env.NEXT_PUBLIC_ZALO_OA_URL || defaultZaloOaUrl
 
+  async function composeResultBoard(root: HTMLElement) {
+    const currentBoard = root.querySelector<HTMLElement>('.fm-result-board')
+    if (!currentBoard) throw new Error('export')
+    const file = await exportBoard(currentBoard, 'sanyo-vision-board-zoom.png', { padding: 0 })
+    return URL.createObjectURL(file)
+  }
+
   useEffect(() => {
     setSecondsPassed(0)
   }, [result.playerId])
@@ -80,13 +88,49 @@ export function FullMotionResult({ vibe, playerName, result, answers, onBack, on
         const objectUrl = URL.createObjectURL(file)
         const link = document.createElement('a')
         link.href = objectUrl
-        link.download = file.name
+        const isMobile = window.matchMedia('(max-width: 720px)').matches
+        const files = [file]
         link.style.display = 'none'
         document.body.appendChild(link)
-        link.click()
+        const saveFilePicker = (window as Window & {
+          showSaveFilePicker?: (options?: {
+            suggestedName?: string
+            types?: Array<{ description?: string; accept: Record<string, string[]> }>
+          }) => Promise<{
+            createWritable: () => Promise<{
+              write: (data: Blob) => Promise<void>
+              close: () => Promise<void>
+            }>
+          }>
+        }).showSaveFilePicker
+        if (isMobile && saveFilePicker) {
+          const handle = await saveFilePicker({
+            suggestedName: file.name,
+            types: [{ description: 'Ảnh PNG', accept: { 'image/png': ['.png'] } }],
+          })
+          const writable = await handle.createWritable()
+          await writable.write(file)
+          await writable.close()
+          setMessage('Đã lưu Vision Board vào tệp trên thiết bị.')
+        } else if (isMobile && typeof navigator.share === 'function' && navigator.canShare?.({ files })) {
+          await navigator.share({ title: 'SANYO Vision Board 2027', files })
+          setMessage('Đã mở tùy chọn lưu ảnh trên thiết bị.')
+        } else {
+          link.download = file.name
+          link.click()
+          setMessage(isMobile
+            ? 'Đã gửi ảnh vào trình tải xuống của thiết bị.'
+            : 'Đã tạo ảnh PNG và gửi yêu cầu tải về máy.')
+        }
         link.remove()
         setTimeout(() => URL.revokeObjectURL(objectUrl), 60000)
-        setMessage('Đã tạo ảnh PNG và gửi yêu cầu tải về máy.')
+        setMessage(isMobile
+          ? saveFilePicker
+            ? 'Đã lưu Vision Board vào tệp trên thiết bị.'
+            : typeof navigator.share === 'function' && navigator.canShare?.({ files })
+            ? 'Đã mở tùy chọn lưu ảnh trên thiết bị.'
+            : 'Đã gửi ảnh vào trình tải xuống của thiết bị.'
+          : 'Đã tạo ảnh PNG và gửi yêu cầu tải về máy.')
       }
     } catch (error) {
       console.error('Vision Board export failed', error)
@@ -102,7 +146,8 @@ export function FullMotionResult({ vibe, playerName, result, answers, onBack, on
   return (
     <section className="fm-result" aria-label="Vision Board 2027">
       <TiltCard className="fm-result-board-tilt">
-        <div className="fm-result-board" ref={board}>
+        <ZoomCard className="fm-result-board-zoom" compose={composeResultBoard}>
+          <div className="fm-result-board" ref={board}>
         <img
           className="fm-result-board-image"
           src={vibeVisionBoards[vibe.id] ?? vibeVisionBoards.creative}
@@ -118,7 +163,8 @@ export function FullMotionResult({ vibe, playerName, result, answers, onBack, on
         <AnswerBanner answer={answers[4]} className="fm-result-answer-banner--q5" />
         <PlayerName name={playerName} />
         <ResultNote vibe={vibe} />
-        </div>
+          </div>
+        </ZoomCard>
       </TiltCard>
       <div className="fm-result-actions fm-result-actions--new">
         <CommonButton className="fm-result-action fm-result-action--save" variant="outline" disabled={saving || pending || imagesPending}

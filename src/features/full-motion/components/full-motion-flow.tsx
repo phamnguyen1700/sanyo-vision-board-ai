@@ -1,282 +1,391 @@
-'use client'
+"use client";
 
-import { useLayoutEffect, useRef, useState } from 'react'
-import { useJourneyGestures } from '@/features/journey/shared'
-import { getResumeScreen, journeyScenes } from '@/lib/journey-flow'
-import { identitySchema, type Identity, type Session } from '@/lib/vision-session'
-import { useFullMotionStore } from '@/stores/full-motion.store'
-import { CommonButton } from '@/components/common/button'
-import { useManifest } from '../hooks/use-manifest'
-import { useMotionQuestions } from '../hooks/use-motion-questions'
-import { useCreatePlayerDraft, useGenerateCustomPlayerImage, useUpdatePlayerProfile, useUpsertPlayerAnswer } from '@/hooks/journey'
-import { FullMotionHome } from '../home'
-import { FullMotionInfo } from '../info'
-import { FullMotionQ1 } from '../q1'
-import { FullMotionQuestions } from '../questions'
-import { FullMotionReview } from '../review'
-import { FullMotionResult } from '../result'
+import { useLayoutEffect, useRef, useState } from "react";
+import { getResumeScreen, journeyScenes } from "@/lib/journey-flow";
+import {
+  identitySchema,
+  type Identity,
+  type Session,
+} from "@/lib/vision-session";
+import { useFullMotionStore } from "@/stores/full-motion.store";
+import { CommonButton } from "@/components/common/button";
+import { useManifest } from "../hooks/use-manifest";
+import { useMotionQuestions } from "../hooks/use-motion-questions";
+import {
+  useCreatePlayerDraft,
+  useGenerateCustomPlayerImage,
+  useUpsertPlayerAnswer,
+} from "@/hooks/journey";
+import { FullMotionHome } from "../home";
+import { FullMotionInfo } from "../info";
+import { FullMotionQ1 } from "../q1";
+import { FullMotionQuestions } from "../questions";
+import { FullMotionReview } from "../review";
+import { FullMotionResult } from "../result";
 
-const anchors = ['top', 'info', 'your-vibe', 'questions', 'q3', 'q4', 'q5', 'review', 'result']
+const anchors = [
+  "top",
+  "info",
+  "your-vibe",
+  "questions",
+  "q3",
+  "q4",
+  "q5",
+  "review",
+  "result",
+];
 
-export function FullMotionFlow({ session, demo }: { session: Session; demo: boolean }) {
-  const { update, reset } = useFullMotionStore()
-  const data = useMotionQuestions(demo, true, session.identity.gender)
-  const result = useManifest(session, data.ordered, demo)
-  const createDraft = useCreatePlayerDraft()
-  const updateProfile = useUpdatePlayerProfile()
-  const upsertAnswer = useUpsertPlayerAnswer()
-  const generateCustomImage = useGenerateCustomPlayerImage()
-  const viewport = useRef<HTMLDivElement>(null)
-  const previous = useRef<number | null>(null)
-  const animationFrame = useRef<number | null>(null)
-  const nextLock = useRef(false)
-  const persistedAnswers = useRef<Record<string, string>>({})
-  const [error, setError] = useState('')
-  const [moving, setMoving] = useState(false)
-  const [persistingAnswer, setPersistingAnswer] = useState(false)
-  const editing = session.editingTopicId
-  const answers: Record<string, string> = {}
+export function FullMotionFlow({
+  session,
+  demo,
+}: {
+  session: Session;
+  demo: boolean;
+}) {
+  const { update, reset } = useFullMotionStore();
+  const data = useMotionQuestions(demo, true, session.identity.gender);
+  const result = useManifest(session, data.ordered, demo);
+  const createDraft = useCreatePlayerDraft();
+  const upsertAnswer = useUpsertPlayerAnswer();
+  const generateCustomImage = useGenerateCustomPlayerImage();
+  const viewport = useRef<HTMLDivElement>(null);
+  const previous = useRef<number | null>(null);
+  const animationFrame = useRef<number | null>(null);
+  const nextLock = useRef(false);
+  const persistedAnswers = useRef<Record<string, string>>({});
+  const [error, setError] = useState("");
+  const [moving, setMoving] = useState(false);
+  const [persistingAnswer, setPersistingAnswer] = useState(false);
+  const editing = session.editingTopicId;
+  const answers: Record<string, string> = {};
   for (const [key, answer] of Object.entries(session.answers)) {
-    answers[key] = typeof answer === 'string' ? answer : Array.isArray(answer) ? answer[0] : answer.destination
+    answers[key] =
+      typeof answer === "string"
+        ? answer
+        : Array.isArray(answer)
+          ? answer[0]
+          : answer.destination;
   }
-  const showingRequest = session.activeScreenId === 'result' && (result.pending || result.failed)
-  const requested = showingRequest ? 'result' : getResumeScreen(journeyScenes, session)
-  const index = journeyScenes.findIndex(scene => scene.id === requested)
-  const page = !session.identity.privacyConsent && index > 1 ? 1 :
-    !data.ready && index > 2 ? 2 :
-    data.ready && index > 2 && !data.vibes.some(v => v.id === answers.vibe) ? 2 : index
-  const vibe = data.vibes.find(v => v.id === answers.vibe)
-  const vibeIndex = data.vibes.findIndex(v => v.id === answers.vibe)
-  const blocked = moving || result.pending || createDraft.isPending || updateProfile.isPending || persistingAnswer
+  const showingRequest =
+    session.activeScreenId === "result" && (result.pending || result.failed);
+  const requested = showingRequest
+    ? "result"
+    : getResumeScreen(journeyScenes, session);
+  const index = journeyScenes.findIndex((scene) => scene.id === requested);
+  const page =
+    !session.identity.privacyConsent && index > 1
+      ? 1
+      : !data.ready && index > 2
+        ? 2
+        : data.ready &&
+            index > 2 &&
+            !data.vibes.some((v) => v.id === answers.vibe)
+          ? 2
+          : index;
+  const vibe = data.vibes.find((v) => v.id === answers.vibe);
+  const vibeIndex = data.vibes.findIndex((v) => v.id === answers.vibe);
+  const blocked =
+    moving || result.pending || createDraft.isPending || persistingAnswer;
 
   async function ensureDraft() {
-    if (demo) return undefined
-    if (session.playerId) return session.playerId
+    if (demo) return undefined;
+    if (session.playerId) return session.playerId;
     const draft = await createDraft.mutateAsync({
       name: session.identity.name,
       gender: session.identity.gender,
       phone: session.identity.phone,
       marketingConsent: session.identity.marketingConsent,
       dataUsageConsent: session.identity.dataUsageConsent,
-    })
-    update({ playerId: draft.id, manifestPhase: undefined })
-    return draft.id
+    });
+    update({ playerId: draft.id, manifestPhase: undefined });
+    return draft.id;
   }
 
   async function persistAnswer(pageIndex: number, playerId: string) {
-    const scene = journeyScenes[pageIndex]
-    if (!scene.topicId) return
-    const value = answers[scene.id]?.trim()
-    const question = data.ordered[pageIndex - 2]
-    if (!value || !question) return
-    const persistedKey = `${playerId}:${question.code}`
-    if (persistedAnswers.current[persistedKey] === value) return
-    const configured = question.answers.find(answer => answer.value === value)
+    const scene = journeyScenes[pageIndex];
+    if (!scene.topicId) return;
+    const value = answers[scene.id]?.trim();
+    const question = data.ordered[pageIndex - 2];
+    if (!value || !question) return;
+    const persistedKey = `${playerId}:${question.code}`;
+    if (persistedAnswers.current[persistedKey] === value) return;
+    const configured = question.answers.find(
+      (answer) => answer.value === value,
+    );
 
     if (!configured) {
       await generateCustomImage.mutateAsync({
         playerId,
         questionCode: question.code,
         customText: value,
-      })
-      persistedAnswers.current[persistedKey] = value
-      return
+      });
+      persistedAnswers.current[persistedKey] = value;
+      return;
     }
 
     await upsertAnswer.mutateAsync({
       playerId,
       questionCode: question.code,
       values: [configured.value],
-    })
-    persistedAnswers.current[persistedKey] = value
+    });
+    persistedAnswers.current[persistedKey] = value;
   }
 
   useLayoutEffect(() => {
-    const el = viewport.current
-    if (!el) return
-    const instant = previous.current === null || Math.abs(previous.current - page) > 1 ||
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    previous.current = page
-    const target = () => page * el.clientHeight
+    const el = viewport.current;
+    if (!el) return;
+    const instant =
+      previous.current === null ||
+      Math.abs(previous.current - page) > 1 ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    previous.current = page;
+    const target = () => page * el.clientHeight;
     const stopAnimation = () => {
-      if (animationFrame.current !== null) cancelAnimationFrame(animationFrame.current)
-      animationFrame.current = null
-    }
+      if (animationFrame.current !== null)
+        cancelAnimationFrame(animationFrame.current);
+      animationFrame.current = null;
+    };
     const align = () => {
-      stopAnimation()
-      el.scrollTop = target()
-    }
+      stopAnimation();
+      el.scrollTop = target();
+    };
     const resize = new ResizeObserver(() => {
       if (el.clientHeight !== height) {
-        height = el.clientHeight
-        align()
+        height = el.clientHeight;
+        align();
       }
-    })
-    let height = el.clientHeight
-    resize.observe(el)
-    if (location.hash !== '#' + anchors[page]) history.replaceState(history.state, '', '#' + anchors[page])
+    });
+    let height = el.clientHeight;
+    resize.observe(el);
+    if (location.hash !== "#" + anchors[page])
+      history.replaceState(history.state, "", "#" + anchors[page]);
     if (instant) {
-      align()
+      align();
     } else {
-      const start = el.scrollTop
-      const destination = target()
-      const distance = destination - start
-      const startedAt = performance.now()
-      const duration = 620
+      const start = el.scrollTop;
+      const destination = target();
+      const distance = destination - start;
+      const startedAt = performance.now();
+      const duration = 620;
       const animate = (now: number) => {
-        const progress = Math.min(1, (now - startedAt) / duration)
-        const eased = 1 - Math.pow(1 - progress, 3)
-        el.scrollTop = start + distance * eased
-        if (progress < 1) animationFrame.current = requestAnimationFrame(animate)
-        else animationFrame.current = null
-      }
-      stopAnimation()
-      animationFrame.current = requestAnimationFrame(animate)
+        const progress = Math.min(1, (now - startedAt) / duration);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        el.scrollTop = start + distance * eased;
+        if (progress < 1)
+          animationFrame.current = requestAnimationFrame(animate);
+        else animationFrame.current = null;
+      };
+      stopAnimation();
+      animationFrame.current = requestAnimationFrame(animate);
     }
-    setMoving(!instant)
-    const timer = setTimeout(() => setMoving(false), 600)
-    return () => { resize.disconnect(); clearTimeout(timer); stopAnimation() }
-  }, [page])
+    setMoving(!instant);
+    const timer = setTimeout(() => setMoving(false), 600);
+    return () => {
+      resize.disconnect();
+      clearTimeout(timer);
+      stopAnimation();
+    };
+  }, [page]);
 
   function go(target: number, edit = false) {
-    if (blocked || !journeyScenes[target]) return
-    setError('')
+    if (blocked || !journeyScenes[target]) return;
+    setError("");
     update({
       activeScreenId: journeyScenes[target].id,
       editingTopicId: edit ? journeyScenes[target].topicId : undefined,
       manifestPhase: undefined,
-    })
+    });
   }
 
   function changeIdentity(patch: Partial<Identity>) {
-    setError('')
-    update({ identity: { ...session.identity, ...patch } })
+    setError("");
+    update({ identity: { ...session.identity, ...patch } });
   }
 
   function answer(id: string, value: string) {
-    setError('')
-    update({ answers: { ...session.answers, [id]: value },
-      vibe: id === 'vibe' ? value : session.vibe })
+    setError("");
+    update({
+      answers: { ...session.answers, [id]: value },
+      vibe: id === "vibe" ? value : session.vibe,
+    });
   }
 
   function legacyNext() {
-    if (blocked || page >= 7) return
+    if (blocked || page >= 7) return;
     if (page === 1) {
-      const parsed = identitySchema.safeParse(session.identity)
-      if (!parsed.success) return setError(parsed.error.issues[0].message)
-      if (!session.identity.privacyConsent) return setError('Vui lòng đồng ý với Thông báo Quyền riêng tư.')
-      update({ identity: { ...session.identity, ...parsed.data } })
+      const parsed = identitySchema.safeParse(session.identity);
+      if (!parsed.success) return setError(parsed.error.issues[0].message);
+      if (!session.identity.privacyConsent)
+        return setError("Vui lòng đồng ý với Thông báo Quyền riêng tư.");
+      update({
+        identity: { ...session.identity, ...parsed.data },
+        editingTopicId: undefined,
+      });
     }
     if (page >= 2) {
-      const value = answers[journeyScenes[page].id]?.trim()
-      if (!data.ready || !value || (page === 2 && !vibe)) return
-      if (value.length > 2000) return setError('Câu trả lời tối đa 2.000 ký tự.')
+      const value = answers[journeyScenes[page].id]?.trim();
+      if (!data.ready || !value || (page === 2 && !vibe)) return;
+      if (value.length > 2000)
+        return setError("Câu trả lời tối đa 2.000 ký tự.");
     }
-    go(editing ? 7 : page + 1)
+    go(editing ? 7 : page + 1);
   }
 
   async function next() {
-    if (blocked || nextLock.current || page >= 7) return
-    let validatedIdentity = session.identity
+    if (blocked || nextLock.current || page >= 7) return;
+    let validatedIdentity = session.identity;
     if (page === 1) {
-      const parsed = identitySchema.safeParse(session.identity)
-      if (!parsed.success) return setError(parsed.error.issues[0].message)
-      if (!session.identity.privacyConsent) return setError('Vui long dong y voi Thong bao Quyen rieng tu.')
-      validatedIdentity = { ...session.identity, ...parsed.data }
-      update({ identity: { ...session.identity, ...parsed.data } })
+      const parsed = identitySchema.safeParse(session.identity);
+      if (!parsed.success) return setError(parsed.error.issues[0].message);
+      if (!session.identity.privacyConsent)
+        return setError("Bạn ơi nhớ đọc các điều lưu ý của SANYO nhen");
+      validatedIdentity = { ...session.identity, ...parsed.data };
+      update({ identity: { ...session.identity, ...parsed.data } });
     }
     if (page >= 2) {
-      const value = answers[journeyScenes[page].id]?.trim()
-      if (!data.ready || !value || (page === 2 && !vibe)) return
-      if (value.length > 2000) return setError('Cau tra loi toi da 2.000 ky tu.')
+      const value = answers[journeyScenes[page].id]?.trim();
+      if (!data.ready || !value || (page === 2 && !vibe)) return;
+      if (value.length > 2000)
+        return setError("Cau tra loi toi da 2.000 ky tu.");
     }
-    nextLock.current = true
+    nextLock.current = true;
     try {
       if (page === 1) {
-        if (session.playerId) {
-          await updateProfile.mutateAsync({
-            playerId: session.playerId,
-            name: validatedIdentity.name,
-            gender: validatedIdentity.gender,
-            phone: validatedIdentity.phone,
-            marketingConsent: validatedIdentity.marketingConsent,
-            dataUsageConsent: validatedIdentity.dataUsageConsent,
-          })
-        } else {
-          await ensureDraft()
-        }
+        await ensureDraft();
       } else if (page >= 2) {
-        setPersistingAnswer(true)
-        const playerId = await ensureDraft()
-        if (playerId) await persistAnswer(page, playerId)
+        setPersistingAnswer(true);
+        const playerId = await ensureDraft();
+        if (playerId) await persistAnswer(page, playerId);
       }
-      go(editing ? 7 : page + 1)
+      go(editing ? 7 : page + 1);
     } catch {
-      setError('Khong the luu cau tra loi. Ban thu lai nhe.')
+      setError("Khong the luu cau tra loi. Ban thu lai nhe.");
     } finally {
-      setPersistingAnswer(false)
-      nextLock.current = false
+      setPersistingAnswer(false);
+      nextLock.current = false;
     }
   }
 
   function back() {
     if (editing && data.ready && page >= 2) {
-      if (!answers[editing]?.trim()) return setError('Hãy chọn câu trả lời trước khi quay lại.')
-      go(7)
-    } else go(page - 1)
+      if (!answers[editing]?.trim())
+        return setError("Hãy chọn câu trả lời trước khi quay lại.");
+      go(7);
+    } else go(page - 1);
   }
 
-  useJourneyGestures({ root: viewport, enabled: true, fixedViewport: true, blocked, onNext: next, onPrevious: back })
-
   return (
-    <div className="fm-viewport" ref={viewport} tabIndex={0} aria-label="SANYO Vision Board"
-      onKeyDown={event => {
-        if (event.target !== event.currentTarget) return
-        if (['ArrowDown', 'PageDown', 'ArrowUp', 'PageUp'].includes(event.key)) {
-          event.preventDefault()
-          if (event.key.endsWith('Down')) next()
-          else back()
+    <div
+      className="fm-viewport"
+      ref={viewport}
+      tabIndex={0}
+      aria-label="SANYO Vision Board"
+      onKeyDown={(event) => {
+        if (event.target !== event.currentTarget) return;
+        if (
+          ["ArrowDown", "PageDown", "ArrowUp", "PageUp"].includes(event.key)
+        ) {
+          event.preventDefault();
+          if (event.key.endsWith("Down")) next();
+          else back();
         }
-      }}>
+      }}
+    >
       <div className="fm-screen" id="top" inert={page !== 0}>
-        <div className="fm-grid"><FullMotionHome /></div>
+        <div className="fm-grid">
+          <FullMotionHome />
+        </div>
       </div>
       <div className="fm-screen" id="info" inert={page !== 1}>
         <div className="fm-grid">
-          <FullMotionInfo identity={session.identity} onChange={changeIdentity} onNext={next} error={error} />
+          <FullMotionInfo
+            identity={session.identity}
+            onChange={changeIdentity}
+            onNext={next}
+            onError={setError}
+            error={error}
+          />
         </div>
       </div>
       <div className="fm-screen" id="your-vibe" inert={page !== 2}>
         <div className="fm-grid">
-          {data.ready ? <FullMotionQ1 vibes={data.vibes} vibe={vibe?.id ?? ''} onVibe={value => answer('vibe', value)}
-            onNext={next} onBack={back} editing={!!editing} /> :
+          {data.ready ? (
+            <FullMotionQ1
+              vibes={data.vibes}
+              vibe={vibe?.id ?? ""}
+              onVibe={(value) => answer("vibe", value)}
+              onNext={next}
+              editing={!!editing}
+            />
+          ) : (
             <div className="fm-result-actions" role="status">
-              {data.loading ? 'Đang tải câu hỏi…' : 'Chưa tải được bộ câu hỏi.'}
-              <CommonButton variant="outline" onClick={back}>Quay lại</CommonButton>
-              <CommonButton disabled={data.loading} onClick={() => void data.retry()}>Thử lại</CommonButton>
-            </div>}
+              {data.loading ? "Đang tải câu hỏi…" : "Chưa tải được bộ câu hỏi."}
+              <CommonButton variant="outline" onClick={back}>
+                Quay lại
+              </CommonButton>
+              <CommonButton
+                disabled={data.loading}
+                onClick={() => void data.retry()}
+              >
+                Thử lại
+              </CommonButton>
+            </div>
+          )}
         </div>
       </div>
-      <FullMotionQuestions key={String(data.ready)} questions={data.questions} answers={answers}
-        journeyQuestions={data.ordered} onAnswer={answer} onNext={next} onBack={back}
-        inactive={page < 3 || page > 6} error={error} />
+      <FullMotionQuestions
+        key={String(data.ready)}
+        questions={data.questions}
+        answers={answers}
+        journeyQuestions={data.ordered}
+        onAnswer={answer}
+        onNext={next}
+        onBack={back}
+        inactive={page < 3 || page > 6}
+        error={error}
+      />
       <div className="fm-screen" id="review" inert={page !== 7}>
         <div className="fm-grid">
-          <FullMotionReview vibe={vibe} vibeIndex={vibeIndex} answers={answers} questions={data.questions} onBack={back}
-            onEdit={i => go(i + 2, true)} onManifest={() => { if (!blocked) void result.manifest() }} />
+          <FullMotionReview
+            vibe={vibe}
+            vibeIndex={vibeIndex}
+            answers={answers}
+            questions={data.questions}
+            onBack={back}
+            onManifest={() => {
+              if (!blocked) void result.manifest();
+            }}
+          />
         </div>
       </div>
       <div className="fm-screen" id="result" inert={page !== 8}>
         <div className="fm-grid">
-          {vibe && (page === 8 || session.playerId) && <FullMotionResult vibe={vibe} playerName={session.identity.name} result={result}
-            answers={[vibe.note, ...data.questions.map(question => {
-              const selected = answers[question.id]
-              const option = question.answers.find(item => item.id === selected)
-              return option?.label ?? selected ?? ''
-            })]} onBack={back} onReplay={reset} />}
-          <footer className="fm-footer"><img src="/sanyo-logo.png" alt="SANYO"/><span>STAY COOL. LIVE BOLD.</span><span>© 2027 SANYO</span></footer>
+          {vibe && (page === 8 || session.playerId) && (
+            <FullMotionResult
+              vibe={vibe}
+              playerName={session.identity.name}
+              result={result}
+              answers={[
+                vibe.note,
+                ...data.questions.map((question) => {
+                  const selected = answers[question.id];
+                  const option = question.answers.find(
+                    (item) => item.id === selected,
+                  );
+                  return option?.label ?? selected ?? "";
+                }),
+              ]}
+              onBack={back}
+              onReplay={reset}
+            />
+          )}
+          <footer className="fm-footer">
+            <img src="/sanyo-logo.png" alt="SANYO" />
+            <span>STAY COOL. LIVE BOLD.</span>
+            <span>© 2027 SANYO</span>
+          </footer>
         </div>
       </div>
     </div>
-  )
+  );
 }

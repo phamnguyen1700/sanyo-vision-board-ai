@@ -10,17 +10,12 @@ import type {
   PlayerImageResponse,
   PlayerManifestFinalizeRequest,
   PlayerManifestRequest,
-  PlayerProfileUpdateRequest,
   PlayerResponse,
 } from '@/types/player.types'
 
 export const playerService = {
   createDraft: async (payload: PlayerDraftRequest) => {
     const response = await apiClient.post<PlayerDraftResponse>(endpoints.players.draft, payload)
-    return response.data
-  },
-  updateProfile: async (playerId: string, payload: PlayerProfileUpdateRequest) => {
-    const response = await apiClient.patch<PlayerResponse>(endpoints.players.profile(playerId), payload)
     return response.data
   },
   upsertAnswer: async (playerId: string, questionCode: string, payload: PlayerAnswerUpsertRequest) => {

@@ -20,8 +20,6 @@ export type PlayerDraftResponse = {
   status: 'draft' | string
 }
 
-export type PlayerProfileUpdateRequest = Partial<PlayerDraftRequest>
-
 export type PlayerAnswerUpsertRequest = {
   values: string[]
   customText?: string

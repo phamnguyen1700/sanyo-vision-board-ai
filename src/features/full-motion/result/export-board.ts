@@ -1,5 +1,13 @@
 // Use the rendered centers and cumulative rotations so exported frames follow the CSS collage.
-export async function exportBoard(board: HTMLElement, filename = 'sanyo-vision-board-2027.png') {
+type ExportBoardOptions = {
+  padding?: number
+}
+
+export async function exportBoard(
+  board: HTMLElement,
+  filename = 'sanyo-vision-board-2027.png',
+  options: ExportBoardOptions = {},
+) {
   await document.fonts.ready
   const elements = Array.from(board.querySelectorAll<HTMLElement>('img, .fm-result-photo, .fm-result-q1-vibe'))
   const photos = board.querySelectorAll('[data-result-photo]')
@@ -17,7 +25,7 @@ export async function exportBoard(board: HTMLElement, filename = 'sanyo-vision-b
   const box = board.getBoundingClientRect()
   const scale = box.width / board.offsetWidth
   const canvas = document.createElement('canvas')
-  const pad = 70
+  const pad = options.padding ?? 70
   canvas.width = (board.offsetWidth + pad * 2) * 2
   canvas.height = (board.offsetHeight + pad * 2) * 2
   const ctx = canvas.getContext('2d')!
@@ -78,49 +86,32 @@ export async function exportBoard(board: HTMLElement, filename = 'sanyo-vision-b
 
   for (const banner of board.querySelectorAll<HTMLElement>('.fm-result-answer-banner')) {
     const rect = banner.getBoundingClientRect()
-    const style = getComputedStyle(banner)
-    const width = banner.offsetWidth
-    const height = banner.offsetHeight
     let rotation = 0
+    let scaleX = 1
+    let scaleY = 1
     for (let node: HTMLElement | null = banner; node && node !== board; node = node.parentElement) {
       const transform = getComputedStyle(node).transform
       if (transform === 'none') continue
       const matrix = new DOMMatrix(transform)
       rotation += Math.atan2(matrix.b, matrix.a)
+      scaleX *= Math.hypot(matrix.a, matrix.b)
+      scaleY *= Math.hypot(matrix.c, matrix.d)
     }
+    const svg = banner.querySelector('svg')
+    if (!svg) continue
+    const serialized = new XMLSerializer().serializeToString(svg)
+    const svgUrl = URL.createObjectURL(new Blob([serialized], { type: 'image/svg+xml' }))
+    const svgImage = new Image()
+    svgImage.src = svgUrl
+    await svgImage.decode()
+    const width = banner.offsetWidth * scaleX
+    const height = banner.offsetHeight * scaleY
     ctx.save()
     ctx.translate((rect.left + rect.width / 2 - box.left) / scale, (rect.top + rect.height / 2 - box.top) / scale)
     ctx.rotate(rotation)
-    ctx.shadowColor = style.boxShadow.includes('none') ? 'transparent' : '#33221744'
-    ctx.shadowBlur = 8
-    ctx.shadowOffsetY = 3
-    ctx.shadowColor = 'transparent'
-    ctx.fillStyle = style.color
-    ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    const words = (banner.textContent || '').trim().split(/\s+/)
-    const lines: string[] = []
-    let line = ''
-    const maxWidth = width - (parseFloat(style.paddingLeft) || 8) - (parseFloat(style.paddingRight) || 8)
-    for (const word of words) {
-      const candidate = line ? `${line} ${word}` : word
-      if (line && ctx.measureText(candidate).width > maxWidth) {
-        lines.push(line)
-        line = word
-      } else line = candidate
-    }
-    if (line) lines.push(line)
-    const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.2
-    ctx.strokeStyle = '#fff'
-    ctx.lineWidth = parseFloat(style.getPropertyValue('-webkit-text-stroke-width')) || 3
-    ctx.lineJoin = 'round'
-    lines.forEach((text, index) => {
-      const y = (index - (lines.length - 1) / 2) * lineHeight
-      ctx.strokeText(text, 0, y)
-      ctx.fillText(text, 0, y)
-    })
+    ctx.drawImage(svgImage, -width / 2, -height / 2, width, height)
     ctx.restore()
+    URL.revokeObjectURL(svgUrl)
   }
   const playerName = board.querySelector<HTMLElement>('.fm-result-player-name')
   if (playerName) {
