@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { useFinalizePlayerManifest, useManifestPlayer, usePlayerImageQueue, usePlayerResult } from '@/hooks/journey'
+import { useFinalizePlayerManifest, useManifestPlayer, usePlayerImageQueue, usePlayerResult, useUpsertPlayerAnswer } from '@/hooks/journey'
 import { buildManifestRequest } from '@/lib/manifest-request'
 import { journeyScenes } from '@/lib/journey-flow'
 import { useFullMotionStore } from '@/stores/full-motion.store'
@@ -14,6 +14,7 @@ export function useManifest(session: Session, ordered: JourneyQuestion[], demo: 
   const update = useFullMotionStore(s => s.update)
   const submit = useManifestPlayer()
   const finalize = useFinalizePlayerManifest()
+  const syncAnswer = useUpsertPlayerAnswer()
   const [created, setCreated] = useState<PlayerResponse>()
   const restored = usePlayerResult(!demo ? session.playerId : undefined)
   const queue = usePlayerImageQueue(!demo ? session.playerId : undefined)
@@ -28,9 +29,20 @@ export function useManifest(session: Session, ordered: JourneyQuestion[], demo: 
       if (session.playerId && !demo) {
         lock.current = true
         try {
+          const request = buildManifestRequest(session, scenes, ordered)
+          // Re-sync every answer before finalizing. This also repairs a draft
+          // that lost an answer when the user returned to edit another topic.
+          for (const answer of request.answers) {
+            await syncAnswer.mutateAsync({
+              playerId: session.playerId,
+              questionCode: answer.questionCode,
+              values: answer.values,
+              customText: answer.customText,
+            })
+          }
           const finalized = await finalize.mutateAsync({
             playerId: session.playerId,
-            answers: buildManifestRequest(session, scenes, ordered).answers,
+            answers: request.answers,
           })
           setCreated(finalized)
           void restored.refetch()
@@ -83,6 +95,17 @@ export function useManifest(session: Session, ordered: JourneyQuestion[], demo: 
     }
   })
   const queueByQuestionCode = Object.fromEntries((queue.data ?? []).map(item => [item.questionCode, item]))
-  return { playerId: session.playerId, manifest, slots, queueByQuestionCode, pending: submit.isPending || finalize.isPending, failed: submit.isError || finalize.isError || restored.isError || Boolean(player?.images.some(image => image.status === 'failed')),
-    retry: () => session.playerId ? restored.refetch() : manifest() }
+  const pending = submit.isPending || syncAnswer.isPending || finalize.isPending
+  const failed = submit.isError || syncAnswer.isError || finalize.isError || restored.isError || Boolean(player?.images.some(image => image.status === 'failed'))
+  return {
+    playerId: session.playerId,
+    manifest,
+    slots,
+    queueByQuestionCode,
+    pending,
+    failed,
+    // A failed Manifest must retry synchronization and finalization, not only
+    // refetch the same incomplete player response.
+    retry: () => failed ? manifest() : session.playerId ? restored.refetch() : manifest(),
+  }
 }

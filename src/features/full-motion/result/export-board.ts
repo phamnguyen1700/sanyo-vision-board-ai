@@ -142,12 +142,9 @@ export async function exportBoard(board: HTMLElement) {
     ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    ctx.lineWidth = 2
-    ctx.strokeStyle = '#fff'
     ctx.fillStyle = style.color
     lines.forEach((text, index) => {
       const y = (index - (lines.length - 1) / 2) * lineHeight
-      ctx.strokeText(text, 0, y)
       ctx.fillText(text, 0, y)
     })
     ctx.restore()
@@ -169,10 +166,7 @@ export async function exportBoard(board: HTMLElement) {
     ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    ctx.lineWidth = 2
-    ctx.strokeStyle = '#fff'
     ctx.fillStyle = style.color
-    ctx.strokeText(playerName.textContent || '', 0, 0)
     ctx.fillText(playerName.textContent || '', 0, 0)
     ctx.restore()
   }

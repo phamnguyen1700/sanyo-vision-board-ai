@@ -17,7 +17,6 @@ import { FullMotionReview } from '../review'
 import { FullMotionResult } from '../result'
 
 const anchors = ['top', 'info', 'your-vibe', 'questions', 'q3', 'q4', 'q5', 'review', 'result']
-const changed = { playerId: undefined, manifestPhase: undefined }
 
 export function FullMotionFlow({ session, demo }: { session: Session; demo: boolean }) {
   const { update, reset } = useFullMotionStore()
@@ -29,6 +28,8 @@ export function FullMotionFlow({ session, demo }: { session: Session; demo: bool
   const generateCustomImage = useGenerateCustomPlayerImage()
   const viewport = useRef<HTMLDivElement>(null)
   const previous = useRef<number | null>(null)
+  const nextLock = useRef(false)
+  const persistedAnswers = useRef<Record<string, string>>({})
   const [error, setError] = useState('')
   const [moving, setMoving] = useState(false)
   const [persistingAnswer, setPersistingAnswer] = useState(false)
@@ -67,6 +68,8 @@ export function FullMotionFlow({ session, demo }: { session: Session; demo: bool
     const value = answers[scene.id]?.trim()
     const question = data.ordered[pageIndex - 2]
     if (!value || !question) return
+    const persistedKey = `${playerId}:${question.code}`
+    if (persistedAnswers.current[persistedKey] === value) return
     const configured = question.answers.find(answer => answer.value === value)
 
     if (!configured) {
@@ -75,6 +78,7 @@ export function FullMotionFlow({ session, demo }: { session: Session; demo: bool
         questionCode: question.code,
         customText: value,
       })
+      persistedAnswers.current[persistedKey] = value
       return
     }
 
@@ -83,6 +87,7 @@ export function FullMotionFlow({ session, demo }: { session: Session; demo: bool
       questionCode: question.code,
       values: [configured.value],
     })
+    persistedAnswers.current[persistedKey] = value
   }
 
   useLayoutEffect(() => {
@@ -120,12 +125,12 @@ export function FullMotionFlow({ session, demo }: { session: Session; demo: bool
 
   function changeIdentity(patch: Partial<Identity>) {
     setError('')
-    update({ ...changed, identity: { ...session.identity, ...patch } })
+    update({ identity: { ...session.identity, ...patch } })
   }
 
   function answer(id: string, value: string) {
     setError('')
-    update({ ...changed, answers: { ...session.answers, [id]: value },
+    update({ answers: { ...session.answers, [id]: value },
       vibe: id === 'vibe' ? value : session.vibe })
   }
 
@@ -146,7 +151,7 @@ export function FullMotionFlow({ session, demo }: { session: Session; demo: bool
   }
 
   async function next() {
-    if (blocked || page >= 7) return
+    if (blocked || nextLock.current || page >= 7) return
     if (page === 1) {
       const parsed = identitySchema.safeParse(session.identity)
       if (!parsed.success) return setError(parsed.error.issues[0].message)
@@ -158,6 +163,7 @@ export function FullMotionFlow({ session, demo }: { session: Session; demo: bool
       if (!data.ready || !value || (page === 2 && !vibe)) return
       if (value.length > 2000) return setError('Cau tra loi toi da 2.000 ky tu.')
     }
+    nextLock.current = true
     try {
       if (page === 1) {
         const playerId = await ensureDraft()
@@ -181,6 +187,7 @@ export function FullMotionFlow({ session, demo }: { session: Session; demo: bool
       setError('Khong the luu cau tra loi. Ban thu lai nhe.')
     } finally {
       setPersistingAnswer(false)
+      nextLock.current = false
     }
   }
 
