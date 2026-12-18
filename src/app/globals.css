@@ -9455,6 +9455,12 @@ body:has(.cms-theme.dark) {
   place-items: center;
   gap: 44px;
 }
+
+@media (min-width: 721px) {
+  .fm-screen#result .fm-result {
+    transform: translateY(-100px);
+  }
+}
 .fm-result-actions {
   display: flex;
   justify-content: center;
