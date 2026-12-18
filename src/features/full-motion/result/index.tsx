@@ -28,6 +28,8 @@ const vibeVisionBoards: Record<string, string> = {
   outgoing: '/result/1/Huongngoai.png',
 }
 
+const defaultZaloOaUrl = 'https://zalo.me/3279990221060310550'
+
 export function FullMotionResult({ vibe, playerName, result, answers, onBack, onReplay }: Props) {
   const board = useRef<HTMLDivElement>(null)
   const [message, setMessage] = useState('')
@@ -45,7 +47,7 @@ export function FullMotionResult({ vibe, playerName, result, answers, onBack, on
       queuePosition: queueItem?.queuePosition ?? slot.queuePosition,
     }
   })
-  const zaloOaUrl = process.env.NEXT_PUBLIC_ZALO_OA_URL
+  const zaloOaUrl = process.env.NEXT_PUBLIC_ZALO_OA_URL || defaultZaloOaUrl
 
   useEffect(() => {
     setSecondsPassed(0)

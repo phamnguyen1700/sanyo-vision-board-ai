@@ -1,6 +1,7 @@
-import { Checkbox } from "@/components/ui/checkbox";
-
+import { Checkbox } from '@/components/ui/checkbox'
 import type { Identity } from '@/lib/vision-session'
+
+const privacyNoticeUrl = 'https://brand.sanyo.com/vn/privacy-notice.html'
 
 export function FullMotionInfoPolicySelect({ identity, onChange }: { identity: Identity; onChange: (patch: Partial<Identity>) => void }) {
   return (
@@ -10,7 +11,11 @@ export function FullMotionInfoPolicySelect({ identity, onChange }: { identity: I
       <label className="journey-consent-card__item fm-info-consent">
         <Checkbox id="privacy-consent" name="privacyConsent" checked={identity.privacyConsent} onCheckedChange={value => onChange({ privacyConsent: value === true })} required />
         <span>
-          Tôi đã đọc và đồng ý với <strong>Thông báo Quyền riêng tư</strong> của SANYO
+          Tôi đã đọc và đồng ý với{' '}
+          <a href={privacyNoticeUrl} target="_blank" rel="noreferrer">
+            <strong>Thông báo Quyền riêng tư</strong>
+          </a>{' '}
+          của SANYO
         </span>
       </label>
 
@@ -28,5 +33,5 @@ export function FullMotionInfoPolicySelect({ identity, onChange }: { identity: I
         </span>
       </label>
     </fieldset>
-  );
+  )
 }
