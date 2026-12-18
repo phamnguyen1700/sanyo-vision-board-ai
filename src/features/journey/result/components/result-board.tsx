@@ -17,6 +17,7 @@ type ResultBoardProps = {
   onBackToReview?: () => void
   player: PlayerResponse | null
   imageStatusByQuestionCode: Readonly<Record<string, PlayerImageGenerationStatus>>
+  vibeImageUrl?: string | null
   imageSlotsVisible: boolean
 }
 
@@ -26,7 +27,7 @@ function formatWait(seconds: number) {
   return `${seconds} giây`
 }
 
-export function ResultBoard({ session, results, onReplay, onBackToReview, player, imageStatusByQuestionCode, imageSlotsVisible }: ResultBoardProps) {
+export function ResultBoard({ session, results, onReplay, onBackToReview, player, imageStatusByQuestionCode, vibeImageUrl, imageSlotsVisible }: ResultBoardProps) {
   const [copied, setCopied] = useState(false)
   const [error, setError] = useState('')
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -39,9 +40,11 @@ export function ResultBoard({ session, results, onReplay, onBackToReview, player
   })
   useEffect(() => {
     setSecondsPassed(0)
+  }, [player?.id])
+  useEffect(() => {
     const timer = window.setInterval(() => setSecondsPassed((value) => value + 1), 1000)
     return () => window.clearInterval(timer)
-  }, [queue.dataUpdatedAt])
+  }, [])
   const waiting = queue.data?.filter((image) => image.status === 'queued' || image.status === 'processing') ?? []
   const longestWait = Math.max(0, ...waiting.map((image) => image.estimatedWaitSeconds ?? 0))
 
@@ -92,12 +95,20 @@ export function ResultBoard({ session, results, onReplay, onBackToReview, player
             results={results}
             images={player?.images ?? []}
             imageStatusByQuestionCode={imageStatusByQuestionCode}
+            vibeImageUrl={vibeImageUrl}
             imageSlotsVisible={imageSlotsVisible}
             demoGender={player ? null : demoGender}
+            queueByQuestionCode={Object.fromEntries(
+              (queue.data ?? []).map((image) => [image.questionCode, {
+                queuePosition: image.queuePosition,
+                estimatedWaitSeconds: image.estimatedWaitSeconds,
+              }]),
+            )}
+            queueSecondsPassed={secondsPassed}
           />
         </TiltCard>
       </figure>
-      {waiting.length > 0 && (
+      {false && waiting.length > 0 && (
         <p className="vision-result__queue" role="status">
           Đang chuẩn bị {waiting.length} ảnh · Vị trí chờ ước tính: {Math.max(...waiting.map((image) => image.queuePosition ?? 1))}
           {' · '}{longestWait > secondsPassed

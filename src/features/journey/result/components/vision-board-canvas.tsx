@@ -14,8 +14,11 @@ type VisionBoardCanvasProps = {
   results: readonly JourneyResult[]
   images: readonly PlayerImageResponse[]
   imageStatusByQuestionCode: Readonly<Record<string, PlayerImageGenerationStatus>>
+  vibeImageUrl?: string | null
   imageSlotsVisible: boolean
   demoGender: DemoGender | null
+  queueByQuestionCode: Readonly<Record<string, { queuePosition: number | null; estimatedWaitSeconds: number | null }>>
+  queueSecondsPassed: number
 }
 
 const canvasWidth = 1600
@@ -41,7 +44,7 @@ function drawWrappedText(context: CanvasRenderingContext2D, text: string, x: num
   if (line) context.fillText(line, x, y + lineIndex * lineHeight)
 }
 
-export function VisionBoardCanvas({ results, images, imageStatusByQuestionCode, imageSlotsVisible, demoGender }: VisionBoardCanvasProps) {
+export function VisionBoardCanvas({ results, images, imageStatusByQuestionCode, vibeImageUrl, imageSlotsVisible, demoGender, queueByQuestionCode, queueSecondsPassed }: VisionBoardCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const imageRefs = useRef<HTMLImageElement[]>([])
   const [imageStatuses, setImageStatuses] = useState<Array<'loading' | 'loaded' | 'error'>>(() => results.map(() => 'loading'))
@@ -70,6 +73,10 @@ export function VisionBoardCanvas({ results, images, imageStatusByQuestionCode, 
     results.forEach((result, index) => {
       const image = imageRefs.current[index]
       if (!image) return
+      // Images are loaded independently. Never draw an incomplete image;
+      // doing so can abort the whole canvas render and hide images that have
+      // already completed.
+      if (!image.complete || image.naturalWidth === 0) return
       const column = index % columns
       const row = Math.floor(index / columns)
       const x = startX + column * (imageWidth + gapX)
@@ -86,12 +93,18 @@ export function VisionBoardCanvas({ results, images, imageStatusByQuestionCode, 
 
   useEffect(() => {
     let cancelled = false
-    setImageStatuses(results.map((_, index) => demoGender
-      ? 'loading'
-      : imageStatusByQuestionCode[questionCodes[index]] ?? 'loading'))
-    const imageSources = results.map((_, index) => demoGender
-      ? demoManifest.images[demoGender][questionCodes[index]] ?? ''
-      : images.find((image) => image.questionCode === questionCodes[index])?.imageUrl ?? '')
+    const imageSources = results.map((_, index) => index === 0 && !demoGender
+      ? vibeImageUrl ?? ''
+      : demoGender
+        ? demoManifest.images[demoGender][questionCodes[index]] ?? ''
+        : images.find((image) => image.questionCode === questionCodes[index])?.imageUrl ?? '')
+    const serverStatuses = results.map((_, index) => demoGender
+      ? 'loading' as const
+      : imageStatusByQuestionCode[questionCodes[index]] ?? 'loading' as const)
+
+    // queued/processing records have no URL yet, but they are not failures.
+    setImageStatuses(imageSources.map((source, index) =>
+      source || serverStatuses[index] === 'error' ? serverStatuses[index] : 'loading'))
     const loadedImages = imageSources.map((source) => {
       const image = new Image()
       if (source) {
@@ -105,7 +118,7 @@ export function VisionBoardCanvas({ results, images, imageStatusByQuestionCode, 
     loadedImages.forEach((image, index) => {
       if (!image.src) {
         setImageStatuses((current) => current.map((status, itemIndex) => itemIndex === index
-          ? (!demoGender && imageStatusByQuestionCode[questionCodes[index]] === 'loading' ? 'loading' : 'error')
+          ? (serverStatuses[index] === 'error' ? 'error' : 'loading')
           : status))
         return
       }
@@ -124,7 +137,7 @@ export function VisionBoardCanvas({ results, images, imageStatusByQuestionCode, 
       cancelled = true
       imageRefs.current = []
     }
-  }, [demoGender, draw, imageStatusByQuestionCode, images, results])
+  }, [demoGender, draw, imageStatusByQuestionCode, images, results, vibeImageUrl])
 
   useEffect(() => {
     draw()
@@ -135,13 +148,25 @@ export function VisionBoardCanvas({ results, images, imageStatusByQuestionCode, 
       <canvas ref={canvasRef} className="vision-result__image vision-result__canvas" width={canvasWidth} height={canvasHeight} aria-label="Vision Board 2027" />
       {imageSlotsVisible && (
         <div className="vision-result__image-loading-grid" aria-live="polite">
-          {results.map((_, index) => (
+          {results.map((_, index) => index === 0 ? null : (
             <div key={`loading-${index}`} className="vision-result__image-loading" data-status={imageStatuses[index]} aria-label={imageStatuses[index] === 'loading' ? `Đang tải ảnh ${index + 1}` : undefined}>
               {imageStatuses[index] === 'loading' && (
+                <>
                 <LoadingSuccessOverlay
                   status="loading"
                   label={`Đang tải ảnh ${index + 1}`}
                 />
+                {queueByQuestionCode[questionCodes[index]] && (
+                  <div className="vision-result__image-queue-status" role="status">
+                    <span>Vị trí {queueByQuestionCode[questionCodes[index]].queuePosition ?? '—'}</span>
+                    {queueByQuestionCode[questionCodes[index]].estimatedWaitSeconds !== null && (
+                      <span>
+                        Còn khoảng {formatQueueWait(Math.max(0, queueByQuestionCode[questionCodes[index]].estimatedWaitSeconds! - queueSecondsPassed))}
+                      </span>
+                    )}
+                  </div>
+                )}
+                </>
               )}
             </div>
           ))}
@@ -149,6 +174,12 @@ export function VisionBoardCanvas({ results, images, imageStatusByQuestionCode, 
       )}
     </div>
   )
+}
+
+function formatQueueWait(seconds: number) {
+  if (seconds >= 3600) return `${Math.ceil(seconds / 3600)} giờ`
+  if (seconds >= 60) return `${Math.ceil(seconds / 60)} phút`
+  return `${seconds} giây`
 }
 
 export function downloadVisionBoard(canvas: HTMLCanvasElement | null) {

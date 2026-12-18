@@ -32,10 +32,15 @@ export const endpoints = {
     questions: '/journey/questions',
   },
   players: {
+    draft: '/players/draft',
     manifest: '/players/manifest',
     detail: (id: string) => `/players/${id}`,
+    profile: (id: string) => `/players/${id}/profile`,
+    answer: (id: string, questionCode: string) => `/players/${id}/answers/${questionCode}`,
+    finalize: (id: string) => `/players/${id}/manifest`,
     imageQueue: (id: string) => `/players/${id}/image-queue`,
     generateImage: (id: string) => `/players/${id}/images/generate`,
+    customImage: (id: string) => `/players/${id}/custom-images`,
   },
   questions: {
     list: '/admin/questions',

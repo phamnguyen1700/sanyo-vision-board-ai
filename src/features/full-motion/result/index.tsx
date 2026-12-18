@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Download, Share2, Copy, RotateCcw } from 'lucide-react'
 import { CommonButton } from '@/components/common/button'
 import type { VibeCard } from '../types'
@@ -9,7 +9,9 @@ import { FullMotionResultQuestion2 } from './components/question-2'
 import { FullMotionResultQuestion3 } from './components/question-3'
 import { FullMotionResultQuestion4 } from './components/question-4'
 import { FullMotionResultQuestion5 } from './components/question-5'
-import { getRandomResultQuote } from './data/quotes'
+import { PlayerName } from './components/player-name'
+import { AnswerBanner } from './components/answer-banner'
+import { ResultNote } from './components/result-note'
 import { TiltCard } from '@/components/motion/tilt-card'
 
 type Props = {
@@ -25,9 +27,30 @@ export function FullMotionResult({ vibe, playerName, result, answers, onBack, on
   const board = useRef<HTMLDivElement>(null)
   const [message, setMessage] = useState('')
   const [saving, setSaving] = useState(false)
-  const { slots, pending, failed } = result
-  const quote = useMemo(() => getRandomResultQuote(vibe), [vibe])
+  const [secondsPassed, setSecondsPassed] = useState(0)
+  const { slots, queueByQuestionCode, pending, failed } = result
+  const imagesPending = slots.slice(1).some(slot => slot.loading)
+  const displaySlots = slots.map(slot => {
+    const queueItem = queueByQuestionCode[slot.questionCode]
+    return {
+      ...slot,
+      estimatedWaitSeconds: slot.estimatedWaitSeconds === null || slot.estimatedWaitSeconds === undefined
+        ? null
+        : Math.max(0, slot.estimatedWaitSeconds - secondsPassed),
+      queuePosition: queueItem?.queuePosition ?? slot.queuePosition,
+    }
+  })
   const zaloOaUrl = process.env.NEXT_PUBLIC_ZALO_OA_URL
+
+  useEffect(() => {
+    setSecondsPassed(0)
+  }, [result.playerId])
+
+  useEffect(() => {
+    if (!imagesPending) return
+    const timer = window.setInterval(() => setSecondsPassed(value => value + 1), 1000)
+    return () => window.clearInterval(timer)
+  }, [imagesPending])
 
   async function act(action: 'download' | 'copy' | 'share') {
     if (!board.current || saving) return
@@ -73,26 +96,30 @@ export function FullMotionResult({ vibe, playerName, result, answers, onBack, on
       <TiltCard className="fm-result-board-tilt">
         <div className="fm-result-board" ref={board}>
         <img className="fm-result-board-image" src="/result/corkboard.png" alt="" />
-        <FullMotionResultQuestion1 item={vibe} slot={slots[0]} answer={answers[0]} />
-        <FullMotionResultQuestion2 slot={slots[1]} answer={answers[1]} />
-        <FullMotionResultQuestion3 slot={slots[2]} answer={answers[2]} />
-        <FullMotionResultQuestion4 slot={slots[3]} answer={answers[3]} />
-        <FullMotionResultQuestion5 slot={slots[4]} answer={answers[4]} />
-        {playerName.trim() && <div className="fm-result-player-name" data-result-player-name="true">{playerName}</div>}
-        <div className="fm-result-quote" data-result-quote="true">{quote.text}</div>
-        <img className="fm-result-vision-board-sticker" src="/result/vision-board-27-collage.png" alt="" />
+        <FullMotionResultQuestion2 slot={displaySlots[1]} />
+        <AnswerBanner answer={answers[1]} className="fm-result-answer-banner--q2" />
+        <FullMotionResultQuestion3 slot={displaySlots[2]} />
+        <AnswerBanner answer={answers[2]} className="fm-result-answer-banner--q3" />
+        <FullMotionResultQuestion4 slot={displaySlots[3]} />
+        <AnswerBanner answer={answers[3]} className="fm-result-answer-banner--q4" />
+        <FullMotionResultQuestion5 slot={displaySlots[4]} />
+        <img className="fm-result-board-image fm-result-board-overlay" src="/result/visionboard.png" alt="" />
+        <FullMotionResultQuestion1 item={vibe} />
+        <AnswerBanner answer={answers[4]} className="fm-result-answer-banner--q5" />
+        <PlayerName name={playerName} />
+        <ResultNote vibe={vibe} />
         </div>
       </TiltCard>
       <div className="fm-result-actions fm-result-actions--new">
-        <CommonButton className="fm-result-action fm-result-action--save" variant="outline" disabled={saving || pending}
+        <CommonButton className="fm-result-action fm-result-action--save" variant="outline" disabled={saving || pending || imagesPending}
           onClick={() => act('download')}>
           <span>LƯU<br />VISION BOARD</span>
         </CommonButton>
-        <CommonButton className="fm-result-action fm-result-action--share" variant="primary" disabled={saving || pending || failed}
+        <CommonButton className="fm-result-action fm-result-action--share" variant="primary" disabled={saving || pending || imagesPending || failed}
           onClick={() => act('share')}>
           <span>SHARE LÊN TƯỜNG NHÀ<br />2027 ĐẢM BẢO MƯỢT MÀ</span>
         </CommonButton>
-        <CommonButton className="fm-result-action fm-result-action--zalo" variant="outline" disabled={pending}
+        <CommonButton className="fm-result-action fm-result-action--zalo" variant="outline" disabled={pending || imagesPending}
           onClick={() => { if (zaloOaUrl) window.open(zaloOaUrl, '_blank', 'noopener,noreferrer') }}>
           <span>ĐĂNG KÝ ZALO OA<br />CẬP NHẬT TIN COOL TỪ SANYO</span>
         </CommonButton>

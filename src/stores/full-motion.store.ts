@@ -16,12 +16,17 @@ type State = {
 }
 
 export const useFullMotionStore = create<State>((set, get) => ({
-  session: null,
+  session: empty(),
   demo: false,
   restore() {
     // Use the complete API-backed flow so every question and answer is rendered.
     const demo = false
-    set({ demo, session: readSession(demo ? demoKey : undefined) ?? empty() })
+    try {
+      set({ demo, session: readSession(demo ? demoKey : undefined) ?? empty() })
+    } catch (error) {
+      console.error('Unable to restore local Vision Board session', error)
+      set({ demo, session: empty() })
+    }
   },
   update(patch) {
     const { session, demo } = get()

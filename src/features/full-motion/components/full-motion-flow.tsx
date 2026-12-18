@@ -8,6 +8,7 @@ import { useFullMotionStore } from '@/stores/full-motion.store'
 import { CommonButton } from '@/components/common/button'
 import { useManifest } from '../hooks/use-manifest'
 import { useMotionQuestions } from '../hooks/use-motion-questions'
+import { useCreatePlayerDraft, useGenerateCustomPlayerImage, useUpdatePlayerProfile, useUpsertPlayerAnswer } from '@/hooks/journey'
 import { FullMotionHome } from '../home'
 import { FullMotionInfo } from '../info'
 import { FullMotionQ1 } from '../q1'
@@ -22,10 +23,15 @@ export function FullMotionFlow({ session, demo }: { session: Session; demo: bool
   const { update, reset } = useFullMotionStore()
   const data = useMotionQuestions(demo, true, session.identity.gender)
   const result = useManifest(session, data.ordered, demo)
+  const createDraft = useCreatePlayerDraft()
+  const updateProfile = useUpdatePlayerProfile()
+  const upsertAnswer = useUpsertPlayerAnswer()
+  const generateCustomImage = useGenerateCustomPlayerImage()
   const viewport = useRef<HTMLDivElement>(null)
   const previous = useRef<number | null>(null)
   const [error, setError] = useState('')
   const [moving, setMoving] = useState(false)
+  const [persistingAnswer, setPersistingAnswer] = useState(false)
   const editing = session.editingTopicId
   const answers: Record<string, string> = {}
   for (const [key, answer] of Object.entries(session.answers)) {
@@ -39,7 +45,45 @@ export function FullMotionFlow({ session, demo }: { session: Session; demo: bool
     data.ready && index > 2 && !data.vibes.some(v => v.id === answers.vibe) ? 2 : index
   const vibe = data.vibes.find(v => v.id === answers.vibe)
   const vibeIndex = data.vibes.findIndex(v => v.id === answers.vibe)
-  const blocked = moving || result.pending
+  const blocked = moving || result.pending || createDraft.isPending || updateProfile.isPending || persistingAnswer
+
+  async function ensureDraft() {
+    if (demo) return undefined
+    if (session.playerId) return session.playerId
+    const draft = await createDraft.mutateAsync({
+      name: session.identity.name,
+      gender: session.identity.gender,
+      phone: session.identity.phone,
+      marketingConsent: session.identity.marketingConsent,
+      dataUsageConsent: session.identity.dataUsageConsent,
+    })
+    update({ playerId: draft.id, manifestPhase: undefined })
+    return draft.id
+  }
+
+  async function persistAnswer(pageIndex: number, playerId: string) {
+    const scene = journeyScenes[pageIndex]
+    if (!scene.topicId) return
+    const value = answers[scene.id]?.trim()
+    const question = data.ordered[pageIndex - 2]
+    if (!value || !question) return
+    const configured = question.answers.find(answer => answer.value === value)
+
+    if (!configured) {
+      await generateCustomImage.mutateAsync({
+        playerId,
+        questionCode: question.code,
+        customText: value,
+      })
+      return
+    }
+
+    await upsertAnswer.mutateAsync({
+      playerId,
+      questionCode: question.code,
+      values: [configured.value],
+    })
+  }
 
   useLayoutEffect(() => {
     const el = viewport.current
@@ -85,7 +129,7 @@ export function FullMotionFlow({ session, demo }: { session: Session; demo: bool
       vibe: id === 'vibe' ? value : session.vibe })
   }
 
-  function next() {
+  function legacyNext() {
     if (blocked || page >= 7) return
     if (page === 1) {
       const parsed = identitySchema.safeParse(session.identity)
@@ -99,6 +143,45 @@ export function FullMotionFlow({ session, demo }: { session: Session; demo: bool
       if (value.length > 2000) return setError('Câu trả lời tối đa 2.000 ký tự.')
     }
     go(editing ? 7 : page + 1)
+  }
+
+  async function next() {
+    if (blocked || page >= 7) return
+    if (page === 1) {
+      const parsed = identitySchema.safeParse(session.identity)
+      if (!parsed.success) return setError(parsed.error.issues[0].message)
+      if (!session.identity.privacyConsent) return setError('Vui long dong y voi Thong bao Quyen rieng tu.')
+      update({ identity: { ...session.identity, ...parsed.data } })
+    }
+    if (page >= 2) {
+      const value = answers[journeyScenes[page].id]?.trim()
+      if (!data.ready || !value || (page === 2 && !vibe)) return
+      if (value.length > 2000) return setError('Cau tra loi toi da 2.000 ky tu.')
+    }
+    try {
+      if (page === 1) {
+        const playerId = await ensureDraft()
+        if (playerId && session.playerId) {
+          await updateProfile.mutateAsync({
+            playerId,
+            name: session.identity.name,
+            gender: session.identity.gender,
+            phone: session.identity.phone,
+            marketingConsent: session.identity.marketingConsent,
+            dataUsageConsent: session.identity.dataUsageConsent,
+          })
+        }
+      } else if (page >= 2) {
+        setPersistingAnswer(true)
+        const playerId = await ensureDraft()
+        if (playerId) await persistAnswer(page, playerId)
+      }
+      go(editing ? 7 : page + 1)
+    } catch {
+      setError('Khong the luu cau tra loi. Ban thu lai nhe.')
+    } finally {
+      setPersistingAnswer(false)
+    }
   }
 
   function back() {

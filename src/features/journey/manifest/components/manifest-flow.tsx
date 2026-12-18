@@ -25,6 +25,7 @@ type ManifestFlowProps = {
   onTransitionComplete: () => void
   player: PlayerResponse | null
   imageStatusByQuestionCode: Readonly<Record<string, PlayerImageGenerationStatus>>
+  vibeImageUrl?: string | null
 }
 
 export function ManifestFlow({
@@ -40,6 +41,7 @@ export function ManifestFlow({
   onTransitionComplete,
   player,
   imageStatusByQuestionCode,
+  vibeImageUrl,
 }: ManifestFlowProps) {
   const reviewRef = useRef<HTMLDivElement>(null)
   const resultRef = useRef<HTMLDivElement>(null)
@@ -109,6 +111,7 @@ export function ManifestFlow({
           onBackToReview={onBackToReview}
           player={player}
           imageStatusByQuestionCode={imageStatusByQuestionCode}
+          vibeImageUrl={vibeImageUrl}
           imageSlotsVisible={imageSlotsVisible}
         />
       </div>

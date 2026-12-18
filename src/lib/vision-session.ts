@@ -75,10 +75,13 @@ export function saveSession(session: Session, key = sessionKey) {
 }
 
 export function createEmptySession(identity: Identity, vibe = '', answers: Record<string, TopicAnswer> = {}): Session {
+  const boardId = typeof globalThis.crypto?.randomUUID === 'function'
+    ? globalThis.crypto.randomUUID()
+    : `board-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
   return {
     identity,
     vibe,
     answers,
-    boardId: crypto.randomUUID(),
+    boardId,
   }
 }

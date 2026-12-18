@@ -3,7 +3,7 @@ export async function exportBoard(board: HTMLElement) {
   await document.fonts.ready
   const elements = Array.from(board.querySelectorAll<HTMLElement>('img, .fm-result-photo, .fm-result-q1-vibe'))
   const photos = board.querySelectorAll('[data-result-photo]')
-  if (photos.length !== 5 || board.querySelector('.fm-image-state')) throw new Error('pending')
+  if (photos.length !== 4 || board.querySelector('.fm-image-state')) throw new Error('pending')
   const sources = new Map<HTMLElement, HTMLImageElement>()
   await Promise.all(elements.map(async element => {
     if (!(element instanceof HTMLImageElement)) return
@@ -46,6 +46,21 @@ export async function exportBoard(board: HTMLElement) {
     const image = sources.get(element)
     if (image) {
       ctx.clip()
+      if (element.classList.contains('fm-result-board-overlay')) {
+        const points = style.clipPath.match(/[-\d.]+%\s+[-\d.]+%/g)
+        if (points?.length) {
+          ctx.beginPath()
+          points.forEach((point, index) => {
+            const [x, y] = point.split(/\s+/).map(parseFloat)
+            const px = (x / 100 - 0.5) * w
+            const py = (y / 100 - 0.5) * h
+            if (index === 0) ctx.moveTo(px, py)
+            else ctx.lineTo(px, py)
+          })
+          ctx.closePath()
+          ctx.clip('evenodd')
+        }
+      }
       const ratio = style.objectFit === 'contain' ? Math.min : Math.max
       const factor = ratio(w / image.naturalWidth, h / image.naturalHeight)
       const width = style.objectFit === 'fill' ? w : image.naturalWidth * factor

@@ -1,2 +1,12 @@
 export { useJourneyQuestions } from './use-journey-questions'
-export { useGeneratePlayerImage, useManifestPlayer, usePlayerResult } from './use-player'
+export {
+  useCreatePlayerDraft,
+  useFinalizePlayerManifest,
+  useGenerateCustomPlayerImage,
+  useGeneratePlayerImage,
+  useManifestPlayer,
+  usePlayerImageQueue,
+  usePlayerResult,
+  useUpdatePlayerProfile,
+  useUpsertPlayerAnswer,
+} from './use-player'

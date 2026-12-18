@@ -49,8 +49,18 @@ export function Journey({ scenes = journeyScenes, transitionDuration = 0.8, enab
   const { activeId, move, goTo, settle, isTransitioning } = useScreenJourney()
   const activeScene = route.find((scene) => scene.id === activeId)!
   const busy = isTransitioning || manifestPhase === 'loading' || manifestPhase === 'transitioning'
+  const visiblePlayer = playerResultQuery.data
+    ? {
+        ...playerResultQuery.data,
+        images: [
+          ...(manifestResult?.images ?? []).filter((image) =>
+            !playerResultQuery.data?.images.some((current) => current.questionCode === image.questionCode)),
+          ...playerResultQuery.data.images,
+        ],
+      }
+    : manifestResult
   const persistedImageStatuses = Object.fromEntries(
-    (playerResultQuery.data?.images ?? []).map((image) => [
+    (visiblePlayer?.images ?? []).map((image) => [
       image.questionCode,
       image.status === 'failed' ? 'error' : image.status === 'completed' ? 'loaded' : 'loading',
     ]),
@@ -61,6 +71,9 @@ export function Journey({ scenes = journeyScenes, transitionDuration = 0.8, enab
     [journeyQuestions],
   )
   const journeyResults = useJourneyResults(session?.answers, orderedQuestions)
+  const vibeImageUrl = session?.answers.vibe && typeof session.answers.vibe === 'string'
+    ? orderedQuestions.find((question) => question.code === 'Q1')?.answers.find((answer) => answer.value === session.answers.vibe)?.imageUrl
+    : null
   const complete = Boolean(session && identitySchema.safeParse(session.identity).success &&
     topicScenes.every((scene) => {
       const index = topicScenes.findIndex((item) => item.id === scene.id)
@@ -235,8 +248,9 @@ export function Journey({ scenes = journeyScenes, transitionDuration = 0.8, enab
               onReplay={replay}
               onBackToReview={backToReview}
               onTransitionComplete={revealComplete}
-              player={playerResultQuery.data ?? manifestResult ?? null}
+              player={visiblePlayer}
               imageStatusByQuestionCode={{ ...customImageStatuses, ...persistedImageStatuses }}
+              vibeImageUrl={vibeImageUrl}
             />
           </div>
         ) : <div className="journey-screen__scroll">

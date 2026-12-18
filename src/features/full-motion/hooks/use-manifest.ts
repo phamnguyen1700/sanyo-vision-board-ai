@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react'
-import { useGeneratePlayerImage, useManifestPlayer, usePlayerResult } from '@/hooks/journey'
+import { useFinalizePlayerManifest, useManifestPlayer, usePlayerImageQueue, usePlayerResult } from '@/hooks/journey'
 import { buildManifestRequest } from '@/lib/manifest-request'
 import { journeyScenes } from '@/lib/journey-flow'
 import { useFullMotionStore } from '@/stores/full-motion.store'
 import type { JourneyQuestion } from '@/types/journey-question.types'
-import type { PlayerResponse, PlayerImageResponse } from '@/types/player.types'
+import type { PlayerResponse } from '@/types/player.types'
 import type { Session } from '@/lib/vision-session'
 import { getDemoImage } from '../demo-data'
 
@@ -13,35 +13,36 @@ const scenes = journeyScenes.filter(scene => scene.topicId)
 export function useManifest(session: Session, ordered: JourneyQuestion[], demo: boolean) {
   const update = useFullMotionStore(s => s.update)
   const submit = useManifestPlayer()
-  const generate = useGeneratePlayerImage()
+  const finalize = useFinalizePlayerManifest()
   const [created, setCreated] = useState<PlayerResponse>()
-  const restored = usePlayerResult(!demo && created?.id !== session.playerId ? session.playerId : undefined)
-  const player = session.playerId ? (created?.id === session.playerId ? created : restored.data) : undefined
+  const restored = usePlayerResult(!demo ? session.playerId : undefined)
+  const queue = usePlayerImageQueue(!demo ? session.playerId : undefined)
+  const player = created?.id === session.playerId && restored.data?.status !== 'completed'
+    ? created
+    : restored.data ?? (created?.id === session.playerId ? created : undefined)
   const lock = useRef(false)
-  const pending = useRef(new Set<string>())
-  const [images, setImages] = useState<Record<string, PlayerImageResponse>>({})
-  const [busy, setBusy] = useState<string[]>([])
-
-  async function generateOne(id: string, code: string) {
-    const key = id + ':' + code
-    if (pending.current.has(key)) return
-    pending.current.add(key)
-    setBusy(list => [...list, key])
-    try {
-      const image = await generate.mutateAsync({ playerId: id, questionCode: code })
-      setImages(current => ({ ...current, [key]: image }))
-    } catch {
-      // Missing images keep their individual retry control.
-    } finally {
-      pending.current.delete(key)
-      setBusy(list => list.filter(item => item !== key))
-    }
-  }
 
   async function manifest() {
     if (lock.current) return
     if (session.playerId || demo) {
-      update({ activeScreenId: 'result', manifestPhase: 'result' })
+      if (session.playerId && !demo) {
+        lock.current = true
+        try {
+          const finalized = await finalize.mutateAsync({
+            playerId: session.playerId,
+            answers: buildManifestRequest(session, scenes, ordered).answers,
+          })
+          setCreated(finalized)
+          void restored.refetch()
+          update({ activeScreenId: 'result', manifestPhase: 'result' })
+        } catch {
+          update({ activeScreenId: 'result' })
+        } finally {
+          lock.current = false
+        }
+      } else {
+        update({ activeScreenId: 'result', manifestPhase: 'result' })
+      }
       return
     }
     lock.current = true
@@ -50,10 +51,6 @@ export function useManifest(session: Session, ordered: JourneyQuestion[], demo: 
       const result = await submit.mutateAsync(buildManifestRequest(session, scenes, ordered))
       setCreated(result)
       update({ playerId: result.id, activeScreenId: 'result', manifestPhase: 'result' })
-      for (const answer of result.answers) {
-        if (answer.customText && !result.images.some(img => img.questionCode === answer.questionCode))
-          void generateOne(result.id, answer.questionCode)
-      }
     } catch {
       // The mutation error is rendered on the result screen.
     } finally {
@@ -63,26 +60,29 @@ export function useManifest(session: Session, ordered: JourneyQuestion[], demo: 
 
   const slots = ordered.slice(0, 5).map((question, i) => {
     const code = question.code
-    const key = player?.id + ':' + code
-    const image = images[key] ?? player?.images.find(item => item.questionCode === code)
-    const custom = player?.answers.some(answer => answer.questionCode === code && answer.customText)
+    const image = player?.images.find(item => item.questionCode === code)
+    const queueItem = queue.data?.find(item => item.questionCode === code)
     const vibe = question.answers.find(a => a.value === session.answers.vibe)?.imageUrl
+    const isPending = !demo && (submit.isPending || finalize.isPending || restored.isFetching ||
+      image?.status === 'queued' || image?.status === 'processing' ||
+      queueItem?.status === 'queued' || queueItem?.status === 'processing')
     return {
+      questionCode: code,
       src: demo
         ? i === 0
           ? question.answers.find(answer => answer.value === session.answers.vibe)?.imageUrl || vibe
           : getDemoImage(session.identity.gender, i)
         : image?.imageUrl || (i === 0 ? vibe : undefined),
-      loading: !demo && (submit.isPending || restored.isFetching || busy.includes(key)),
+      loading: i !== 0 && isPending,
+      failed: image?.status === 'failed',
+      queuePosition: queueItem?.queuePosition ?? null,
+      estimatedWaitSeconds: queueItem?.estimatedWaitSeconds ?? null,
       retry: () => {
-        if (custom && player && !image) void generateOne(player.id, code)
-        else if (session.playerId) {
-          setCreated(undefined)
-          if (!created) void restored.refetch()
-        }
+        if (session.playerId) void restored.refetch()
       },
     }
   })
-  return { manifest, slots, pending: submit.isPending, failed: submit.isError || restored.isError,
+  const queueByQuestionCode = Object.fromEntries((queue.data ?? []).map(item => [item.questionCode, item]))
+  return { playerId: session.playerId, manifest, slots, queueByQuestionCode, pending: submit.isPending || finalize.isPending, failed: submit.isError || finalize.isError || restored.isError || Boolean(player?.images.some(image => image.status === 'failed')),
     retry: () => session.playerId ? restored.refetch() : manifest() }
 }

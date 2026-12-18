@@ -13,6 +13,29 @@ export type PlayerManifestRequest = {
   answers: PlayerManifestAnswerInput[]
 }
 
+export type PlayerDraftRequest = Omit<PlayerManifestRequest, 'answers'>
+
+export type PlayerDraftResponse = {
+  id: string
+  status: 'draft' | string
+}
+
+export type PlayerProfileUpdateRequest = Partial<PlayerDraftRequest>
+
+export type PlayerAnswerUpsertRequest = {
+  values: string[]
+  customText?: string
+}
+
+export type PlayerManifestFinalizeRequest = {
+  answers: PlayerManifestAnswerInput[]
+}
+
+export type PlayerCustomImageRequest = {
+  questionCode: string
+  customText: string
+}
+
 export type PlayerAnswerResponse = {
   questionCode: string
   answerValue: string | null
@@ -35,6 +58,7 @@ export type PlayerResponse = {
   phone: string
   marketingConsent: boolean
   dataUsageConsent: boolean
+  status?: 'draft' | 'completed' | string
   createdAt: string
   answers: PlayerAnswerResponse[]
   images: PlayerImageResponse[]
