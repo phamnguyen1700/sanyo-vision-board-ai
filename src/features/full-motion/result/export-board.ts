@@ -122,33 +122,6 @@ export async function exportBoard(board: HTMLElement) {
     })
     ctx.restore()
   }
-  const quote = board.querySelector<HTMLElement>('.fm-result-quote')
-  if (quote) {
-    const rect = quote.getBoundingClientRect()
-    const style = getComputedStyle(quote)
-    let rotation = 0
-    for (let node: HTMLElement | null = quote; node && node !== board; node = node.parentElement) {
-      const transform = getComputedStyle(node).transform
-      if (transform === 'none') continue
-      const matrix = new DOMMatrix(transform)
-      rotation += Math.atan2(matrix.b, matrix.a)
-    }
-    const fontSize = parseFloat(style.fontSize)
-    const lines = (quote.textContent || '').split('\n')
-    const lineHeight = fontSize * 1.2
-    ctx.save()
-    ctx.translate((rect.left + rect.width / 2 - box.left) / scale, (rect.top + rect.height / 2 - box.top) / scale)
-    ctx.rotate(rotation)
-    ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.fillStyle = style.color
-    lines.forEach((text, index) => {
-      const y = (index - (lines.length - 1) / 2) * lineHeight
-      ctx.fillText(text, 0, y)
-    })
-    ctx.restore()
-  }
   const playerName = board.querySelector<HTMLElement>('.fm-result-player-name')
   if (playerName) {
     const rect = playerName.getBoundingClientRect()

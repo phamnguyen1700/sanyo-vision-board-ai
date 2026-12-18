@@ -9854,6 +9854,11 @@ button.fm-image-state {
   transform: translate(-50%, -50%) rotate(-2deg);
   pointer-events: none;
 }
+.fm-result-quote img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
 .fm-result-player-name {
   position: absolute;
   z-index: 3;
