@@ -4,7 +4,6 @@ import { CommonButton } from '@/components/common/button'
 import type { VibeCard } from '../types'
 import type { useManifest } from '../hooks/use-manifest'
 import { exportBoard } from './export-board'
-import { FullMotionResultQuestion1 } from './components/question-1'
 import { FullMotionResultQuestion2 } from './components/question-2'
 import { FullMotionResultQuestion3 } from './components/question-3'
 import { FullMotionResultQuestion4 } from './components/question-4'
@@ -21,6 +20,12 @@ type Props = {
   answers: string[]
   onBack: () => void
   onReplay: () => void
+}
+
+const vibeVisionBoards: Record<string, string> = {
+  creative: '/result/1/Tudo.png',
+  peaceful: '/result/1/Antinh.png',
+  outgoing: '/result/1/Huongngoai.png',
 }
 
 export function FullMotionResult({ vibe, playerName, result, answers, onBack, onReplay }: Props) {
@@ -63,7 +68,8 @@ export function FullMotionResult({ vibe, playerName, result, answers, onBack, on
         setMessage('Đã sao chép liên kết chương trình.')
         return
       }
-      const file = await exportBoard(board.current)
+      const safeName = (playerName.trim() || 'vision-board').replace(/[<>:"/\\|?*\u0000-\u001F]/g, '-')
+      const file = await exportBoard(board.current, `${safeName} - sanyomatnifest27.png`)
       if (action === 'share') {
         const files = [file]
         await navigator.share({ title: 'SANYO Vision Board 2027',
@@ -95,7 +101,11 @@ export function FullMotionResult({ vibe, playerName, result, answers, onBack, on
     <section className="fm-result" aria-label="Vision Board 2027">
       <TiltCard className="fm-result-board-tilt">
         <div className="fm-result-board" ref={board}>
-        <img className="fm-result-board-image" src="/result/corkboard.png" alt="" />
+        <img
+          className="fm-result-board-image"
+          src={vibeVisionBoards[vibe.id] ?? vibeVisionBoards.creative}
+          alt=""
+        />
         <FullMotionResultQuestion2 slot={displaySlots[1]} />
         <AnswerBanner answer={answers[1]} className="fm-result-answer-banner--q2" />
         <FullMotionResultQuestion3 slot={displaySlots[2]} />
@@ -103,8 +113,6 @@ export function FullMotionResult({ vibe, playerName, result, answers, onBack, on
         <FullMotionResultQuestion4 slot={displaySlots[3]} />
         <AnswerBanner answer={answers[3]} className="fm-result-answer-banner--q4" />
         <FullMotionResultQuestion5 slot={displaySlots[4]} />
-        <img className="fm-result-board-image fm-result-board-overlay" src="/result/visionboard.png" alt="" />
-        <FullMotionResultQuestion1 item={vibe} />
         <AnswerBanner answer={answers[4]} className="fm-result-answer-banner--q5" />
         <PlayerName name={playerName} />
         <ResultNote vibe={vibe} />

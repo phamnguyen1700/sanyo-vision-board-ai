@@ -21,8 +21,9 @@ export function useJourneyGestures({ root, fixedViewport = false, enabled, block
     if (!element || !enabled) return
     let accumulated = 0
     let lastWheel = 0
+    let lastNavigation = 0
     let gesture: 'idle' | 'scrolling' | 'navigated' = 'idle'
-    let touch: { x: number; y: number; start: EventTarget | null; top: boolean; bottom: boolean } | null = null
+    let pointer: { x: number; y: number; start: EventTarget | null; top: boolean; bottom: boolean } | null = null
 
     const ignore = (target: EventTarget | null) => target instanceof Element &&
       Boolean(target.closest(fixedViewport ? 'input, textarea, select, [contenteditable=true]' : 'input, textarea, select, button, a, [contenteditable="true"], [data-no-journey-gesture]'))
@@ -32,6 +33,9 @@ export function useJourneyGestures({ root, fixedViewport = false, enabled, block
       : area.scrollTop <= 2)
     const navigate = (forward: boolean) => {
       if (latest.current.blocked) return
+      const now = performance.now()
+      if (now - lastNavigation < 500) return
+      lastNavigation = now
       if (forward) latest.current.onNext()
       else latest.current.onPrevious()
     }
@@ -53,29 +57,72 @@ export function useJourneyGestures({ root, fixedViewport = false, enabled, block
       accumulated += delta
       if (Math.abs(accumulated) >= 65) { gesture = 'navigated'; navigate(delta > 0) }
     }
-    const touchStart = (event: TouchEvent) => {
+    const pointerStart = (event: PointerEvent) => {
+      if ((event.pointerType && event.pointerType !== 'touch') || event.isPrimary === false) return
       const area = scrollArea()
-      if (!area || event.touches.length !== 1 || ignore(event.target)) { touch = null; return }
-      touch = { x: event.touches[0].clientX, y: event.touches[0].clientY, start: event.target, top: atEdge(area, false), bottom: atEdge(area, true) }
+      if (!area || ignore(event.target)) { pointer = null; return }
+      element.setPointerCapture?.(event.pointerId)
+      pointer = { x: event.clientX, y: event.clientY, start: event.target, top: atEdge(area, false), bottom: atEdge(area, true) }
+    }
+    const pointerEnd = (event: PointerEvent) => {
+      if ((event.pointerType && event.pointerType !== 'touch') || !pointer) return
+      const dx = pointer.x - event.clientX
+      const dy = pointer.y - event.clientY
+      const delta = Math.abs(dx) > Math.abs(dy) ? dx : dy
+      if (Math.abs(delta) >= 45 && (delta > 0 ? pointer.bottom : pointer.top)) navigate(delta > 0)
+      element.releasePointerCapture?.(event.pointerId)
+      pointer = null
+    }
+    const pointerMove = (event: PointerEvent) => {
+      if (pointer && event.cancelable) event.preventDefault()
+    }
+    const cancelPointer = () => { pointer = null }
+    const touchStart = (event: TouchEvent) => {
+      const touch = event.changedTouches[0]
+      const area = scrollArea()
+      if (!touch || !area || !element.contains(event.target as Node) || ignore(event.target)) {
+        pointer = null
+        return
+      }
+      pointer = {
+        x: touch.clientX,
+        y: touch.clientY,
+        start: event.target,
+        top: atEdge(area, false),
+        bottom: atEdge(area, true),
+      }
+    }
+    const touchMove = (event: TouchEvent) => {
+      if (pointer && event.cancelable) event.preventDefault()
     }
     const touchEnd = (event: TouchEvent) => {
-      if (!touch || event.changedTouches.length !== 1) return
-      const dx = touch.x - event.changedTouches[0].clientX
-      const dy = touch.y - event.changedTouches[0].clientY
+      const touch = event.changedTouches[0]
+      if (!touch || !pointer) return
+      const dx = pointer.x - touch.clientX
+      const dy = pointer.y - touch.clientY
       const delta = Math.abs(dx) > Math.abs(dy) ? dx : dy
-      if (Math.abs(delta) >= 70 && (delta > 0 ? touch.bottom : touch.top)) navigate(delta > 0)
-      touch = null
+      if (Math.abs(delta) >= 45 && (delta > 0 ? pointer.bottom : pointer.top)) navigate(delta > 0)
+      pointer = null
     }
-    const cancelTouch = () => { touch = null }
     element.addEventListener('wheel', wheel, { passive: false })
-    element.addEventListener('touchstart', touchStart, { passive: true })
-    element.addEventListener('touchend', touchEnd, { passive: true })
-    element.addEventListener('touchcancel', cancelTouch)
+    element.addEventListener('pointerdown', pointerStart, { passive: true })
+    element.addEventListener('pointermove', pointerMove, { passive: false })
+    element.addEventListener('pointerup', pointerEnd, { passive: true })
+    element.addEventListener('pointercancel', cancelPointer)
+    window.addEventListener('touchstart', touchStart, { capture: true, passive: true })
+    window.addEventListener('touchmove', touchMove, { capture: true, passive: false })
+    window.addEventListener('touchend', touchEnd, { capture: true, passive: true })
+    window.addEventListener('touchcancel', cancelPointer, { capture: true })
     return () => {
       element.removeEventListener('wheel', wheel)
-      element.removeEventListener('touchstart', touchStart)
-      element.removeEventListener('touchend', touchEnd)
-      element.removeEventListener('touchcancel', cancelTouch)
+      element.removeEventListener('pointerdown', pointerStart)
+      element.removeEventListener('pointermove', pointerMove)
+      element.removeEventListener('pointerup', pointerEnd)
+      element.removeEventListener('pointercancel', cancelPointer)
+      window.removeEventListener('touchstart', touchStart, true)
+      window.removeEventListener('touchmove', touchMove, true)
+      window.removeEventListener('touchend', touchEnd, true)
+      window.removeEventListener('touchcancel', cancelPointer, true)
     }
   }, [root, enabled, fixedViewport])
 }

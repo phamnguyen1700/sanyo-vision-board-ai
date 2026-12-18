@@ -85,7 +85,26 @@ export function FullMotionQ1VibeSelector({ vibes, vibe, onVibe }: Props) {
                 <img className="fm-vibe-image" src={item.image} alt="" />
                 <span className="fm-vibe-note">
                   <img className="fm-vibe-tape" src={`/q1/tape-${assets.tape}.png`} alt="" aria-hidden="true" />
-                  <small>{item.note}</small>
+                  <small>
+                    <svg className="fm-vibe-note-art" viewBox="0 0 400 60" role="img" aria-label={item.note}>
+                      <text
+                        x="200"
+                        y="39"
+                        textAnchor="middle"
+                        fill="#df2450"
+                        stroke="#fff"
+                        strokeWidth="16"
+                        strokeLinejoin="round"
+                        strokeLinecap="round"
+                        paintOrder="stroke fill"
+                        fontFamily="1FTV VIP DK Cool Crayon, cursive"
+                        fontSize="32"
+                        fontWeight="700"
+                      >
+                        {item.note}
+                      </text>
+                    </svg>
+                  </small>
                 </span>
               </div>
               <span className="fm-vibe-check" aria-hidden="true">✓</span>

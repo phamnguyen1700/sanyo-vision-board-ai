@@ -644,7 +644,7 @@
 .fm-q1-vibe-grid .fm-vibe-slot-center {
   --vibe-offset-y: 0px;
   --vibe-rotation: rotate(0deg);
-  --vibe-note-x: 0px;
+  --vibe-note-x: 18px;
   --vibe-note-rotation: 1deg;
 }
 .fm-q1-vibe-grid .fm-vibe-slot-right {
@@ -733,18 +733,23 @@
   position: relative;
   z-index: 1;
   display: block;
+  width: clamp(150px, 19cqw, 230px);
   white-space: nowrap;
-  color: #df2450;
-  font-family: var(--hand);
   text-align: center;
+}
+.fm-vibe-note-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
 }
 .fm-vibe-tape {
   position: absolute;
   left: 50%;
   top: 50%;
   z-index: 0;
-  width: calc(100% + 32px);
-  height: 100%;
+  width: calc(100% - 32px);
+  height: calc(100% - 24px);
   object-fit: fill;
   transform: translate(-50%, -50%);
   pointer-events: none;
@@ -3829,6 +3834,11 @@ button:disabled {
     no-repeat;
   font-family: var(--font-body);
 }
+html:has(.fm-page),
+body:has(.fm-page) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
 .fm-header {
   height: var(--fm-header-height);
   padding: 0 max(24px, calc((100vw - 1440px) / 2 + 96px));
@@ -4196,19 +4206,16 @@ button:disabled {
   }
 
   .fm-screen#top .fm-grid {
-    --fm-home-scale-y: clamp(
-      0.72,
-      calc(
-        (100dvh - var(--fm-header-height) - 20px) / (2200px * var(--fm-scale))
-      ),
-      1
-    );
     position: relative;
-    top: clamp(40px, calc(20dvh - 100px), 120px);
+    top: 0;
     left: auto;
-    grid-template-rows: 2200px;
-    height: 2200px;
-    transform: scale(var(--fm-scale)) scaleY(var(--fm-home-scale-y));
+    place-items: center;
+    grid-template-rows: minmax(0, 1fr);
+    height: 100%;
+    min-height: 0;
+    padding-block: clamp(12px, 3dvh, 28px);
+    box-sizing: border-box;
+    transform: scale(var(--fm-scale));
     transform-origin: center top;
   }
 
@@ -4216,8 +4223,13 @@ button:disabled {
     padding-inline: 0;
   }
 
+  .fm-screen#top .fm-hero-copy {
+    transform: none;
+    zoom: calc(var(--fm-home-text-scale) / 0.9);
+  }
+
   .fm-screen#top .fm-home-stack {
-    gap: 285px;
+    gap: 25px;
   }
 
   .fm-screen#top .fm-home-badges {
@@ -9014,22 +9026,32 @@ body:has(.cms-theme.dark) {
 .fm-review-q1 .fm-vibe-note {
   right: 25px;
   left: auto;
-  transform: translate(calc(25px + var(--vibe-note-x)), 50%)
+  padding: 12px 14px;
+  min-height: 30px;
+  transform: translate(calc(18px + var(--vibe-note-x)), 50%)
     rotate(var(--vibe-note-rotation));
 }
 .fm-review-q1 .fm-vibe .fm-vibe-note small {
   position: relative;
   left: calc(50% + 5px);
-  width: max-content;
-  font-size: clamp(12px, 1.3cqw, 15px);
+  width: clamp(95px, 14cqw, 155px);
+  font-size: clamp(10px, 1.1cqw, 13px);
   text-align: center;
   transform: translateX(-50%);
   transform-origin: center;
 }
 .fm-review-q1 .fm-vibe-tape {
-  width: calc(100% - 10px);
-  height: calc(100% - 5px);
-  transform: translate(calc(-50% + 5px), -50%);
+  width: calc(100% - 20px);
+  height: calc(100% - 10px);
+  transform: translate(-50%, -50%);
+}
+.fm-review-q1 .fm-vibe-note-art text {
+  fill: #df2450;
+  stroke: #fff;
+  stroke-width: 10px;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  paint-order: stroke fill;
 }
 .fm-review-q2-position {
   position: absolute;
@@ -9499,6 +9521,10 @@ button.fm-image-state {
   }
 }
 @media (max-width: 720px) {
+  .fm-viewport {
+    touch-action: none;
+  }
+
   .fm-screen#review .fm-grid {
     --fm-review-mobile-scale: calc(100vw / 720px);
     top: 0;
@@ -9783,16 +9809,21 @@ button.fm-image-state {
   background: transparent;
   border: 0;
   box-shadow: none;
-  font-family: var(--hand);
+  font-family: "SVN Univers", sans-serif;
   font-size: 15px;
   font-weight: 700;
   line-height: 1.2;
   text-align: center;
   overflow-wrap: normal;
   white-space: nowrap;
-  -webkit-text-stroke: 2px #fff;
   paint-order: stroke fill;
   transform: translateX(-50%) rotate(-2deg);
+}
+.fm-result-answer-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
 }
 .fm-result-slot--q1 .fm-result-answer-banner {
   bottom: calc(7% + 50px);
@@ -9851,7 +9882,7 @@ button.fm-image-state {
   line-height: 1.2;
   text-align: center;
   white-space: pre-line;
-  transform: translate(-50%, -50%) rotate(-2deg);
+  transform: translate(-50%, -50%);
   pointer-events: none;
 }
 .fm-result-quote img {
@@ -10191,12 +10222,12 @@ body figcaption {
 .fm-result-board .fm-result-answer-banner--q3,
 .fm-result-board .fm-result-answer-banner--q4,
 .fm-result-board .fm-result-answer-banner--q5 {
-  width: 9%;
-  max-width: 9%;
+  width: 16%;
+  max-width: 16%;
   font-size: clamp(9px, 1.5cqw, 20px);
   white-space: normal;
   overflow-wrap: break-word;
 }
 .fm-result-board .fm-result-player-name { z-index:4; top:calc(50% - 120px); left:50%; width:20%; padding:1% 2%; font-size:clamp(9px, 1.5cqw, 20px); transform:translate(-50%, -50%) rotate(-2deg); }
-.fm-result-board .fm-result-quote { z-index:4; top:76%; left:18.5%; width:17%; font-size:clamp(9px, 1.7cqw, 22px); line-height:1.15; }
+.fm-result-board .fm-result-quote { z-index:4; top:calc(76% - 10px); left:calc(18.5% - 10px); width:calc(17% + 30px); font-size:clamp(9px, 1.7cqw, 22px); line-height:1.15; }
 

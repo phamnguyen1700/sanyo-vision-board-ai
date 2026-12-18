@@ -28,6 +28,7 @@ export function FullMotionFlow({ session, demo }: { session: Session; demo: bool
   const generateCustomImage = useGenerateCustomPlayerImage()
   const viewport = useRef<HTMLDivElement>(null)
   const previous = useRef<number | null>(null)
+  const animationFrame = useRef<number | null>(null)
   const nextLock = useRef(false)
   const persistedAnswers = useRef<Record<string, string>>({})
   const [error, setError] = useState('')
@@ -96,7 +97,15 @@ export function FullMotionFlow({ session, demo }: { session: Session; demo: bool
     const instant = previous.current === null || Math.abs(previous.current - page) > 1 ||
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
     previous.current = page
-    const align = () => el.scrollTo({ top: page * el.clientHeight, behavior: 'instant' })
+    const target = () => page * el.clientHeight
+    const stopAnimation = () => {
+      if (animationFrame.current !== null) cancelAnimationFrame(animationFrame.current)
+      animationFrame.current = null
+    }
+    const align = () => {
+      stopAnimation()
+      el.scrollTop = target()
+    }
     const resize = new ResizeObserver(() => {
       if (el.clientHeight !== height) {
         height = el.clientHeight
@@ -106,11 +115,27 @@ export function FullMotionFlow({ session, demo }: { session: Session; demo: bool
     let height = el.clientHeight
     resize.observe(el)
     if (location.hash !== '#' + anchors[page]) history.replaceState(history.state, '', '#' + anchors[page])
-    if (instant) align()
-    else el.scrollTo({ top: height * page, behavior: 'smooth' })
+    if (instant) {
+      align()
+    } else {
+      const start = el.scrollTop
+      const destination = target()
+      const distance = destination - start
+      const startedAt = performance.now()
+      const duration = 620
+      const animate = (now: number) => {
+        const progress = Math.min(1, (now - startedAt) / duration)
+        const eased = 1 - Math.pow(1 - progress, 3)
+        el.scrollTop = start + distance * eased
+        if (progress < 1) animationFrame.current = requestAnimationFrame(animate)
+        else animationFrame.current = null
+      }
+      stopAnimation()
+      animationFrame.current = requestAnimationFrame(animate)
+    }
     setMoving(!instant)
     const timer = setTimeout(() => setMoving(false), 600)
-    return () => { resize.disconnect(); clearTimeout(timer) }
+    return () => { resize.disconnect(); clearTimeout(timer); stopAnimation() }
   }, [page])
 
   function go(target: number, edit = false) {
@@ -152,10 +177,12 @@ export function FullMotionFlow({ session, demo }: { session: Session; demo: bool
 
   async function next() {
     if (blocked || nextLock.current || page >= 7) return
+    let validatedIdentity = session.identity
     if (page === 1) {
       const parsed = identitySchema.safeParse(session.identity)
       if (!parsed.success) return setError(parsed.error.issues[0].message)
       if (!session.identity.privacyConsent) return setError('Vui long dong y voi Thong bao Quyen rieng tu.')
+      validatedIdentity = { ...session.identity, ...parsed.data }
       update({ identity: { ...session.identity, ...parsed.data } })
     }
     if (page >= 2) {
@@ -166,16 +193,17 @@ export function FullMotionFlow({ session, demo }: { session: Session; demo: bool
     nextLock.current = true
     try {
       if (page === 1) {
-        const playerId = await ensureDraft()
-        if (playerId && session.playerId) {
+        if (session.playerId) {
           await updateProfile.mutateAsync({
-            playerId,
-            name: session.identity.name,
-            gender: session.identity.gender,
-            phone: session.identity.phone,
-            marketingConsent: session.identity.marketingConsent,
-            dataUsageConsent: session.identity.dataUsageConsent,
+            playerId: session.playerId,
+            name: validatedIdentity.name,
+            gender: validatedIdentity.gender,
+            phone: validatedIdentity.phone,
+            marketingConsent: validatedIdentity.marketingConsent,
+            dataUsageConsent: validatedIdentity.dataUsageConsent,
           })
+        } else {
+          await ensureDraft()
         }
       } else if (page >= 2) {
         setPersistingAnswer(true)

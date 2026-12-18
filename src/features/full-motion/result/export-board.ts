@@ -1,5 +1,5 @@
 // Use the rendered centers and cumulative rotations so exported frames follow the CSS collage.
-export async function exportBoard(board: HTMLElement) {
+export async function exportBoard(board: HTMLElement, filename = 'sanyo-vision-board-2027.png') {
   await document.fonts.ready
   const elements = Array.from(board.querySelectorAll<HTMLElement>('img, .fm-result-photo, .fm-result-q1-vibe'))
   const photos = board.querySelectorAll('[data-result-photo]')
@@ -144,7 +144,7 @@ export async function exportBoard(board: HTMLElement) {
     ctx.restore()
   }
   return new Promise<File>((resolve, reject) => canvas.toBlob(blob => {
-    if (blob) resolve(new File([blob], 'sanyo-vision-board-2027.png', { type: 'image/png' }))
+    if (blob) resolve(new File([blob], filename, { type: 'image/png' }))
     else reject(new Error('export'))
   }, 'image/png'))
 }

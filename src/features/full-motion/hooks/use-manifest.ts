@@ -9,6 +9,7 @@ import type { Session } from '@/lib/vision-session'
 import { getDemoImage } from '../demo-data'
 
 const scenes = journeyScenes.filter(scene => scene.topicId)
+const disableManifestApi = process.env.NEXT_PUBLIC_DISABLE_MANIFEST_API === 'true'
 
 export function useManifest(session: Session, ordered: JourneyQuestion[], demo: boolean) {
   const update = useFullMotionStore(s => s.update)
@@ -16,8 +17,9 @@ export function useManifest(session: Session, ordered: JourneyQuestion[], demo: 
   const finalize = useFinalizePlayerManifest()
   const syncAnswer = useUpsertPlayerAnswer()
   const [created, setCreated] = useState<PlayerResponse>()
-  const restored = usePlayerResult(!demo ? session.playerId : undefined)
-  const queue = usePlayerImageQueue(!demo ? session.playerId : undefined)
+  const preview = demo || disableManifestApi
+  const restored = usePlayerResult(!preview ? session.playerId : undefined)
+  const queue = usePlayerImageQueue(!preview ? session.playerId : undefined)
   const player = created?.id === session.playerId && restored.data?.status !== 'completed'
     ? created
     : restored.data ?? (created?.id === session.playerId ? created : undefined)
@@ -25,6 +27,10 @@ export function useManifest(session: Session, ordered: JourneyQuestion[], demo: 
 
   async function manifest() {
     if (lock.current) return
+    if (disableManifestApi) {
+      update({ activeScreenId: 'result', manifestPhase: 'result' })
+      return
+    }
     if (session.playerId || demo) {
       if (session.playerId && !demo) {
         lock.current = true
@@ -75,12 +81,12 @@ export function useManifest(session: Session, ordered: JourneyQuestion[], demo: 
     const image = player?.images.find(item => item.questionCode === code)
     const queueItem = queue.data?.find(item => item.questionCode === code)
     const vibe = question.answers.find(a => a.value === session.answers.vibe)?.imageUrl
-    const isPending = !demo && (submit.isPending || finalize.isPending || restored.isFetching ||
+      const isPending = !preview && (submit.isPending || finalize.isPending || restored.isFetching ||
       image?.status === 'queued' || image?.status === 'processing' ||
       queueItem?.status === 'queued' || queueItem?.status === 'processing')
     return {
       questionCode: code,
-      src: demo
+      src: preview
         ? i === 0
           ? question.answers.find(answer => answer.value === session.answers.vibe)?.imageUrl || vibe
           : getDemoImage(session.identity.gender, i)
@@ -95,8 +101,14 @@ export function useManifest(session: Session, ordered: JourneyQuestion[], demo: 
     }
   })
   const queueByQuestionCode = Object.fromEntries((queue.data ?? []).map(item => [item.questionCode, item]))
-  const pending = submit.isPending || syncAnswer.isPending || finalize.isPending
-  const failed = submit.isError || syncAnswer.isError || finalize.isError || restored.isError || Boolean(player?.images.some(image => image.status === 'failed'))
+  const pending = !disableManifestApi && (submit.isPending || syncAnswer.isPending || finalize.isPending)
+  const failed = !disableManifestApi && (
+    submit.isError ||
+    syncAnswer.isError ||
+    finalize.isError ||
+    restored.isError ||
+    Boolean(player?.images.some(image => image.status === 'failed'))
+  )
   return {
     playerId: session.playerId,
     manifest,
