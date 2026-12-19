@@ -61,6 +61,7 @@ export function FullMotionFlow({
   const manifestLoadingVideo = useRef<ManifestLoadingOverlayHandle>(null);
   const manifestStartTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const manifestLoadingVideoUrl = process.env.NEXT_PUBLIC_MANIFEST_LOADING_VIDEO_URL ?? "";
+  const manifestLoadingMobileVideoUrl = process.env.NEXT_PUBLIC_MANIFEST_LOADING_VIDEO_MOBILE_URL ?? "";
   const editing = session.editingTopicId;
   const answers: Record<string, string> = {};
   for (const [key, answer] of Object.entries(session.answers)) {
@@ -424,7 +425,8 @@ export function FullMotionFlow({
       <ManifestLoadingOverlay
         ref={manifestLoadingVideo}
         visible={manifestLoadingVisible}
-        videoUrl={manifestLoadingVideoUrl}
+          desktopVideoUrl={manifestLoadingVideoUrl}
+          mobileVideoUrl={manifestLoadingMobileVideoUrl}
         onEnded={() => setManifestLoadingVisible(false)}
       />
     </>
