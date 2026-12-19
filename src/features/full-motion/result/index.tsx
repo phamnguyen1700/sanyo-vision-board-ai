@@ -19,6 +19,7 @@ type Props = {
   playerName: string
   result: ReturnType<typeof useManifest>
   answers: string[]
+  quoteSeed: string
   onBack: () => void
   onReplay: () => void
 }
@@ -31,7 +32,7 @@ const vibeVisionBoards: Record<string, string> = {
 
 const defaultZaloOaUrl = 'https://zalo.me/3279990221060310550'
 
-export function FullMotionResult({ vibe, playerName, result, answers, onBack, onReplay }: Props) {
+export function FullMotionResult({ vibe, playerName, result, answers, quoteSeed, onBack, onReplay }: Props) {
   const board = useRef<HTMLDivElement>(null)
   const [message, setMessage] = useState('')
   const [saving, setSaving] = useState(false)
@@ -162,11 +163,15 @@ export function FullMotionResult({ vibe, playerName, result, answers, onBack, on
         <FullMotionResultQuestion5 slot={displaySlots[4]} />
         <AnswerBanner answer={answers[4]} className="fm-result-answer-banner--q5" />
         <PlayerName name={playerName} />
-        <ResultNote vibe={vibe} />
+        <ResultNote vibe={vibe} seed={quoteSeed} />
           </div>
         </ZoomCard>
       </TiltCard>
       <div className="fm-result-actions fm-result-actions--new">
+        <CommonButton className="fm-result-action fm-result-action--replay" variant="outline" disabled={saving || pending || imagesPending}
+          onClick={onReplay}>
+          CHƠI LẠI
+        </CommonButton>
         <CommonButton className="fm-result-action fm-result-action--save" variant="outline" disabled={saving || pending || imagesPending}
           onClick={() => act('download')}>
           <span>LƯU<br />VISION BOARD</span>

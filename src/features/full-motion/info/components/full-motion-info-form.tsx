@@ -1,9 +1,9 @@
-import { ArrowRight } from 'lucide-react'
+import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { CommonButton } from '@/components/common/button'
 
 import type { Identity } from '@/lib/vision-session'
 
-export function FullMotionInfoForm({ identity, onChange }: { identity: Identity; onChange: (patch: Partial<Identity>) => void }) {
+export function FullMotionInfoForm({ identity, onChange, onBack }: { identity: Identity; onChange: (patch: Partial<Identity>) => void; onBack: () => void }) {
   return (
     <div className="fm-info-form">
       <label className="fm-info-field">
@@ -20,9 +20,9 @@ export function FullMotionInfoForm({ identity, onChange }: { identity: Identity;
       <label className="fm-info-field">
         <span>2. SANYO nên xưng hô với bạn thế nào nhỉ?</span>
         <select name="gender" value={identity.gender} onChange={e => onChange({ gender: e.target.value })} required>
-          <option value="" disabled>NAM/NỮ</option>
+          <option value="" disabled>Nam/Nữ</option>
           <option value="Nữ">Nữ</option>
-          <option value="Nam">NAM</option>
+          <option value="Nam">Nam</option>
         </select>
       </label>
 
@@ -37,7 +37,12 @@ export function FullMotionInfoForm({ identity, onChange }: { identity: Identity;
         />
       </label>
 
-      <CommonButton variant="primary" className="fm-info-submit" type="submit" icon={<ArrowRight size={16} />}>BẮT ĐẦU</CommonButton>
+      <div className="fm-info-form-actions">
+        <CommonButton type="button" variant="outline" className="fm-info-back" icon={<ArrowLeft size={16} />} iconPosition="start" onClick={onBack}>
+          Quay lại
+        </CommonButton>
+        <CommonButton variant="primary" className="fm-info-submit" type="submit" icon={<ArrowRight size={16} />}>BẮT ĐẦU</CommonButton>
+      </div>
     </div>
   );
 }

@@ -12,6 +12,7 @@ type Props = {
   identity: Identity
   onChange: (patch: Partial<Identity>) => void
   onNext: () => void
+  onBack: () => void
   onError: (message: string) => void
   error: string
 }
@@ -22,7 +23,7 @@ const identityErrorMessages: Record<string, string> = {
   phone: 'Cho tui xin số điện thoại đi người ơi ~~',
 }
 
-export function FullMotionInfo({ identity, onChange, onNext, onError, error }: Props) {
+export function FullMotionInfo({ identity, onChange, onNext, onBack, onError, error }: Props) {
   const carousel = useRef<HTMLDivElement>(null)
   const [slide, setSlide] = useState(0)
 
@@ -112,7 +113,7 @@ export function FullMotionInfo({ identity, onChange, onNext, onError, error }: P
               }}
             >
               <div className="fm-info-slide fm-info-slide--form">
-                <FullMotionInfoForm identity={identity} onChange={onChange} />
+                <FullMotionInfoForm identity={identity} onChange={onChange} onBack={onBack} />
               </div>
               <div className="fm-info-slide fm-info-slide--policy">
                 <FullMotionInfoPolicySelect identity={identity} onChange={onChange} />
@@ -124,6 +125,7 @@ export function FullMotionInfo({ identity, onChange, onNext, onError, error }: P
             </div>
             {slide === 0 && (
               <div className="fm-info-mobile-controls">
+                <CommonButton type="button" variant="outline" onClick={onBack}>← Quay lại</CommonButton>
                 <CommonButton type="submit">Tiếp tục →</CommonButton>
               </div>
             )}

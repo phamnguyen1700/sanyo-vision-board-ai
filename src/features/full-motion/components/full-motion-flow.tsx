@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { getResumeScreen, journeyScenes } from "@/lib/journey-flow";
 import {
   identitySchema,
@@ -22,6 +22,7 @@ import { FullMotionQ1 } from "../q1";
 import { FullMotionQuestions } from "../questions";
 import { FullMotionReview } from "../review";
 import { FullMotionResult } from "../result";
+import { ManifestLoadingOverlay, type ManifestLoadingOverlayHandle } from "../manifest-loading/manifest-loading-overlay";
 
 const anchors = [
   "top",
@@ -56,6 +57,10 @@ export function FullMotionFlow({
   const [error, setError] = useState("");
   const [moving, setMoving] = useState(false);
   const [persistingAnswer, setPersistingAnswer] = useState(false);
+  const [manifestLoadingVisible, setManifestLoadingVisible] = useState(false);
+  const manifestLoadingVideo = useRef<ManifestLoadingOverlayHandle>(null);
+  const manifestStartTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const manifestLoadingVideoUrl = process.env.NEXT_PUBLIC_MANIFEST_LOADING_VIDEO_URL ?? "";
   const editing = session.editingTopicId;
   const answers: Record<string, string> = {};
   for (const [key, answer] of Object.entries(session.answers)) {
@@ -86,6 +91,20 @@ export function FullMotionFlow({
   const vibeIndex = data.vibes.findIndex((v) => v.id === answers.vibe);
   const blocked =
     moving || result.pending || createDraft.isPending || persistingAnswer;
+  useEffect(() => {
+    if (!manifestLoadingVisible) return;
+    if (result.failed) {
+      setManifestLoadingVisible(false);
+    }
+  }, [manifestLoadingVisible, result.failed]);
+
+  useEffect(() => {
+    return () => {
+      if (manifestStartTimer.current !== null) {
+        clearTimeout(manifestStartTimer.current);
+      }
+    };
+  }, []);
 
   async function ensureDraft() {
     if (demo) return undefined;
@@ -274,7 +293,20 @@ export function FullMotionFlow({
     } else go(page - 1);
   }
 
+  function manifest() {
+    if (blocked) return;
+    setManifestLoadingVisible(true);
+    if (manifestStartTimer.current !== null) {
+      clearTimeout(manifestStartTimer.current);
+    }
+    manifestStartTimer.current = setTimeout(() => {
+      manifestStartTimer.current = null;
+      void result.manifest();
+    }, 1200);
+  }
+
   return (
+    <>
     <div
       className="fm-viewport"
       ref={viewport}
@@ -302,6 +334,7 @@ export function FullMotionFlow({
             identity={session.identity}
             onChange={changeIdentity}
             onNext={next}
+            onBack={back}
             onError={setError}
             error={error}
           />
@@ -353,7 +386,7 @@ export function FullMotionFlow({
             questions={data.questions}
             onBack={back}
             onManifest={() => {
-              if (!blocked) void result.manifest();
+              manifest();
             }}
           />
         </div>
@@ -365,6 +398,7 @@ export function FullMotionFlow({
               vibe={vibe}
               playerName={session.identity.name}
               result={result}
+              quoteSeed={session.boardId}
               answers={[
                 vibe.note,
                 ...data.questions.map((question) => {
@@ -387,5 +421,12 @@ export function FullMotionFlow({
         </div>
       </div>
     </div>
+      <ManifestLoadingOverlay
+        ref={manifestLoadingVideo}
+        visible={manifestLoadingVisible}
+        videoUrl={manifestLoadingVideoUrl}
+        onEnded={() => setManifestLoadingVisible(false)}
+      />
+    </>
   );
 }

@@ -3,6 +3,7 @@ import type { VibeCard } from '../../types'
 
 type ResultNoteProps = {
   vibe: VibeCard
+  seed: string
 }
 
 const quoteAssets = {
@@ -34,12 +35,20 @@ function getQuoteGroup(vibe: VibeCard) {
   return 'creative' as const
 }
 
-export function ResultNote({ vibe }: ResultNoteProps) {
+function getStableIndex(seed: string, length: number) {
+  let hash = 0
+  for (const character of seed) {
+    hash = (hash * 31 + character.charCodeAt(0)) >>> 0
+  }
+  return hash % length
+}
+
+export function ResultNote({ vibe, seed }: ResultNoteProps) {
   const quoteImage = useMemo(() => {
     const group = getQuoteGroup(vibe)
     const assets = quoteAssets[group]
-    return assets[Math.floor(Math.random() * assets.length)]
-  }, [vibe])
+    return assets[getStableIndex(`${seed}:${group}`, assets.length)]
+  }, [seed, vibe.id, vibe.note])
 
   return (
     <div className="fm-result-quote" data-result-quote="true">
