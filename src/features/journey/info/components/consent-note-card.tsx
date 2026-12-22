@@ -5,7 +5,6 @@ import { CampaignNoteCard } from '@/components/common/campaign'
 
 export type ConsentValues = {
   privacy: boolean
-  marketing: boolean
   research: boolean
 }
 
@@ -19,10 +18,6 @@ const consentItems = [
   {
     key: 'privacy',
     content: <>Tôi đã đọc và đồng ý với <a href="#privacy">Thông báo Quyền riêng tư</a> của SANYO.</>,
-  },
-  {
-    key: 'marketing',
-    content: 'Tôi đồng ý nhận thông tin sản phẩm, khuyến mãi và sự kiện từ SANYO qua Zalo OA, SMS, hoặc điện thoại.',
   },
   {
     key: 'research',

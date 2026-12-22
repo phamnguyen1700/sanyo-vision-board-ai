@@ -113,8 +113,6 @@ export function FullMotionFlow({
     const draft = await createDraft.mutateAsync({
       name: session.identity.name,
       gender: session.identity.gender,
-      phone: session.identity.phone,
-      marketingConsent: session.identity.marketingConsent,
       dataUsageConsent: session.identity.dataUsageConsent,
     });
     update({ playerId: draft.id, manifestPhase: undefined });

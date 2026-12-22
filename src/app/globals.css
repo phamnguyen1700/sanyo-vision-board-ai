@@ -4656,11 +4656,11 @@ body:has(.fm-page) {
   transform: rotate(3deg);
   align-self: center;
   display: grid;
-  align-content: center;
-  gap: clamp(8px, 1cqw, 14px);
+  align-content: start;
+  gap: clamp(12px, 1.4cqw, 20px);
   width: 100%;
   aspect-ratio: 743 / 728;
-  padding: 23% 11% 8%;
+  padding: calc(17% + 15px) 11% 8%;
   border: 0;
   background: url("/info/Tick.png") center / 100% 100% no-repeat;
 }
@@ -4674,30 +4674,35 @@ body:has(.fm-page) {
 }
 .fm-info-consent {
   align-items: flex-start;
-  gap: 8px;
+  gap: 10px;
   color: var(--fm-ink);
-  font-size: clamp(9px, 0.85cqw, 13px);
-  line-height: 1.4;
+  font-size: clamp(13px, 1.2cqw, 17px);
+  line-height: 1.45;
 }
 .fm-info-consent strong {
   color: var(--fm-red);
   text-decoration: underline;
 }
+.fm-info-consent [role="checkbox"] {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
 .fm-info-form {
   display: grid;
-  gap: clamp(14px, 2cqw, 24px);
+  gap: clamp(18px, 2.4cqw, 28px);
 }
 .fm-info-field {
   display: grid;
-  gap: 7px;
-  font-size: clamp(13px, 1.25cqw, 17px);
+  gap: 0;
+  font-size: clamp(17px, 1.65cqw, 21px);
   font-weight: 700;
 }
 .fm-info-field input,
 .fm-info-field select {
   width: 100%;
-  min-height: 38px;
-  padding: 7px 2px;
+  min-height: 30px;
+  padding: 0 2px 2px;
   border: 0;
   border-bottom: 1px solid #24211f;
   border-radius: 0;
@@ -4705,7 +4710,7 @@ body:has(.fm-page) {
   background: transparent;
   color: var(--fm-ink);
   font: inherit;
-  font-size: clamp(12px, 1.15cqw, 16px);
+  font-size: clamp(14px, 1.35cqw, 18px);
 }
 .fm-info-field input::placeholder {
   color: #aaa49e;
@@ -4749,7 +4754,7 @@ body:has(.fm-page) {
   }
   .fm-screen#your-vibe .fm-q1-text h2,
   .fm-screen#your-vibe .fm-q1-text .fm-q1-text__prompt {
-    font-size: 42px;
+    font-size: 44px;
   }
   .fm-screen#your-vibe .fm-q1-vibe-grid {
     width: 100%;
@@ -4779,6 +4784,14 @@ body:has(.fm-page) {
   .fm-screen#your-vibe .fm-q1-actions {
     flex-wrap: wrap;
     padding-inline: 20px;
+  }
+  .fm-screen#your-vibe .fm-q1-actions > button {
+    font-size: 18px;
+  }
+  .fm-screen#your-vibe .fm-q1-actions .common-button-face {
+    min-width: 110px;
+    min-height: 39px;
+    padding: 9px 12px;
   }
 }
 
@@ -4831,18 +4844,19 @@ body:has(.fm-page) {
     width: 94%;
   }
   .fm-screen#info .fm-info-heading p {
-    font-size: 32px;
+    font-size: 36px;
   }
   .fm-screen#info .fm-info-heading h2 {
-    font-size: 27px;
+    font-size: 31px;
     margin-top: 6px;
   }
   .fm-screen#info .fm-info-heading > span {
-    font-size: 18px;
+    font-size: 22px;
   }
   .fm-screen#info .fm-info-layout {
     width: 88%;
     margin: 0 auto;
+    transform: translateY(15px);
     min-height: 0;
     overflow: hidden;
     align-content: start;
@@ -4885,7 +4899,7 @@ body:has(.fm-page) {
   .fm-screen#info .fm-info-form {
     display: grid;
     width: 100%;
-    gap: 28px;
+    gap: 32px;
   }
   .fm-screen#info .fm-info-form .fm-info-submit {
     display: none;
@@ -4894,6 +4908,14 @@ body:has(.fm-page) {
     display: flex;
     justify-content: center;
     gap: 20px;
+  }
+  .fm-screen#info .fm-info-mobile-controls > button {
+    font-size: 18px;
+  }
+  .fm-screen#info .fm-info-mobile-controls .common-button-face {
+    min-width: 110px;
+    min-height: 39px;
+    padding: 9px 12px;
   }
   .fm-screen#info .fm-info-slide-indicator {
     font-size: 20px;
@@ -4907,30 +4929,33 @@ body:has(.fm-page) {
   }
   .fm-screen#info .fm-info-field {
     width: 100%;
-    font-size: 24px;
-    gap: 4px;
+    font-size: 26px;
+    gap: 2px;
   }
   .fm-screen#info .fm-info-field input,
   .fm-screen#info .fm-info-field select {
-    font-size: 22px;
-    min-height: 36px;
+    font-size: 24px;
+    min-height: 30px;
+    padding-top: 0;
   }
   .fm-screen#info .fm-info-policy {
     order: 0;
     top: 0;
     left: 0;
+    transform: translateY(-30px) rotate(3deg);
     width: 480px;
     padding: 110px 52px 38px;
-    gap: 14px;
+    gap: 18px;
     justify-self: center;
   }
   .fm-screen#info .fm-info-consent {
-    font-size: 20px;
-    gap: 12px;
+    font-size: 22px;
+    line-height: 1.45;
+    gap: 14px;
   }
   .fm-screen#info .fm-info-consent [role="checkbox"] {
-    width: 24px;
-    height: 24px;
+    width: 28px;
+    height: 28px;
     flex-shrink: 0;
   }
   .fm-screen#info .fm-info-submit {
@@ -9810,6 +9835,7 @@ button.fm-image-state {
     --fm-sheet-x: 0px;
   }
   .fm-question-scroll-track .fm-question-step-motion {
+    box-sizing: border-box;
     width: 100%;
     height: calc(
       (100dvh - var(--fm-header-height) - 48px) /
@@ -9867,8 +9893,12 @@ button.fm-image-state {
     transform: none;
   }
   .fm-question-scroll-track .fm-question-step-text h2 {
-    font-size: 38px;
+    font-size: 40px;
     line-height: 1.2;
+  }
+  .fm-question-scroll-track .fm-question-step-text,
+  .fm-question-scroll-track .fm-question-step-form {
+    top: 20px;
   }
   .fm-question-scroll-track .fm-question-step-form {
     display: flex;
@@ -9903,6 +9933,14 @@ button.fm-image-state {
     margin-top: 0;
     justify-content: center;
     gap: 20px;
+  }
+  .fm-question-scroll-track .fm-question-step-actions > button {
+    font-size: 18px;
+  }
+  .fm-question-scroll-track .fm-question-step-actions .common-button-face {
+    min-width: 110px;
+    min-height: 39px;
+    padding: 9px 12px;
   }
 }
 .fm-grid > .fm-footer {
@@ -10495,6 +10533,35 @@ body figcaption {
 /* The Vibe carousel remains swipeable; navigation arrow controls stay hidden. */
 .fm-vibe-carousel-button {
   display: none !important;
+}
+
+@media (max-width: 720px) {
+  .fm-question-scroll-stage {
+    overflow: visible;
+  }
+
+  .fm-question-scroll-track .fm-question-step-text h2 {
+    font-size: 40px !important;
+  }
+
+  .fm-question-scroll-track .fm-question-step-text--career h2 > span:first-child {
+    display: block;
+  }
+
+  .fm-question-scroll-track .fm-question-step-text,
+  .fm-question-scroll-track .fm-question-step-form {
+    top: 20px !important;
+  }
+
+  .fm-question-scroll-track .fm-question-step-actions > button {
+    font-size: 18px !important;
+  }
+
+  .fm-question-scroll-track .fm-question-step-actions .common-button-face {
+    min-width: 110px;
+    min-height: 39px;
+    padding: 9px 12px;
+  }
 }
 
 

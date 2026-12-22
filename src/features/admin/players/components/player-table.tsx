@@ -6,7 +6,6 @@ import { PlayerFilter } from './player-filter'
 interface PlayerTableProps {
   rows: AdminPlayerRecord[]
   search: string
-  marketingConsent: boolean | null
   dataUsageConsent: boolean | null
   onSearchChange: (value: string) => void
   onClearFilters: () => void
@@ -27,7 +26,6 @@ function consentLabel(value: boolean) {
 export function PlayerTable({
   rows,
   search,
-  marketingConsent,
   dataUsageConsent,
   onSearchChange,
   onClearFilters,
@@ -39,8 +37,6 @@ export function PlayerTable({
   const columns: SearchableTableColumn<AdminPlayerRecord>[] = [
     { key: 'name', header: 'Tên', cell: (row) => row.name },
     { key: 'gender', header: 'Giới tính', cell: (row) => row.gender === 'female' ? 'Nữ' : 'Nam' },
-    { key: 'phone', header: 'Số điện thoại', cell: (row) => row.phone },
-    { key: 'marketingConsent', header: 'Nhận thông tin', cell: (row) => consentLabel(row.marketingConsent) },
     { key: 'dataUsageConsent', header: 'Lưu trữ dữ liệu', cell: (row) => consentLabel(row.dataUsageConsent) },
     { key: 'createdAt', header: 'Ngày tạo', cell: (row) => formatDate(row.createdAt) },
   ]
@@ -50,7 +46,7 @@ export function PlayerTable({
       rows={rows}
       columns={columns}
       getRowKey={(row) => row.id}
-      getSearchText={(row) => `${row.name} ${row.phone}`}
+      getSearchText={(row) => row.name}
       title="Danh sách người chơi"
       searchMode="server"
       searchValue={search}
@@ -62,7 +58,6 @@ export function PlayerTable({
       toolbarEnd={
         <PlayerFilter
           search={search}
-          marketingConsent={marketingConsent}
           dataUsageConsent={dataUsageConsent}
           onClear={onClearFilters}
         />

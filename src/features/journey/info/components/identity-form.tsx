@@ -20,13 +20,12 @@ type IdentityFormProps = {
   direction?: SceneTransition
 }
 
-type IdentityFormValues = Pick<Identity, 'name' | 'gender' | 'phone'>
+type IdentityFormValues = Pick<Identity, 'name' | 'gender'>
 
 export const IdentityForm = forwardRef<IdentityFormHandle, IdentityFormProps>(function IdentityForm({ onSubmit, onDraftChange, defaultValues, direction }, ref) {
   const formRef = useRef<HTMLFormElement>(null)
   const [consents, setConsents] = useState<ConsentValues>({
     privacy: defaultValues.privacyConsent,
-    marketing: defaultValues.marketingConsent,
     research: defaultValues.dataUsageConsent,
   })
   const [showConsentError, setShowConsentError] = useState(false)
@@ -49,9 +48,7 @@ export const IdentityForm = forwardRef<IdentityFormHandle, IdentityFormProps>(fu
     const subscription = watch((value) => onDraftChange({
       name: value.name || '',
       gender: value.gender || '',
-      phone: value.phone || '',
       privacyConsent: consents.privacy,
-      marketingConsent: consents.marketing,
       dataUsageConsent: consents.research,
     }))
     return () => subscription.unsubscribe()
@@ -71,7 +68,6 @@ export const IdentityForm = forwardRef<IdentityFormHandle, IdentityFormProps>(fu
           onSubmit({
             ...identity,
             privacyConsent: consents.privacy,
-            marketingConsent: consents.marketing,
             dataUsageConsent: consents.research,
           })
         })}
@@ -99,17 +95,6 @@ export const IdentityForm = forwardRef<IdentityFormHandle, IdentityFormProps>(fu
             </select>
             {errors.gender && <small className="error">Bạn ơi, SANYO xưng hô với bạn sao nè?</small>}
           </label>
-          <label className="question-row">
-            <span className="question-number">03</span>
-            <span className="question-text">Số điện thoại của bạn là gì?</span>
-            <input
-              {...register('phone')}
-              type="tel"
-              placeholder="Nhập số điện thoại"
-              autoComplete="tel"
-            />
-            {errors.phone && <small className="error">Cho tui xin số điện thoại đi người ơi ~~</small>}
-          </label>
         </div>
         <button className="button button--primary question-submit" type="submit">
           Bắt đầu trả lời <DirectionIcon direction={direction} size={17} />
@@ -123,9 +108,7 @@ export const IdentityForm = forwardRef<IdentityFormHandle, IdentityFormProps>(fu
           onDraftChange({
             name: identity.name || '',
             gender: identity.gender || '',
-            phone: identity.phone || '',
             privacyConsent: next.privacy,
-            marketingConsent: next.marketing,
             dataUsageConsent: next.research,
           })
           if (next.privacy) setShowConsentError(false)

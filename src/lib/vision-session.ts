@@ -5,18 +5,12 @@ import { z } from "zod";
 export const identitySchema = z.object({
   name: z.string().trim().min(2, "Bạn ơi bí danh của bạn là gì ạa"),
   gender: z.string().min(1, "Bạn ơi, SANYO xưng hô với bạn sao nè?"),
-  phone: z
-    .string()
-    .trim()
-    .regex(/^(?:\+84|0)[0-9]{8,10}$/, "Cho tui xin số điện thoại đi người ơi"),
 });
 
 export type Identity = {
   name: string;
   gender: string;
-  phone: string;
   privacyConsent: boolean;
-  marketingConsent: boolean;
   dataUsageConsent: boolean;
 };
 
@@ -37,9 +31,7 @@ const storedSessionSchema = z.object({
   identity: z.object({
     name: z.string(),
     gender: z.string(),
-    phone: z.string(),
     privacyConsent: z.boolean().default(false),
-    marketingConsent: z.boolean().default(false),
     dataUsageConsent: z.boolean().default(false),
   }),
   answers: z.record(

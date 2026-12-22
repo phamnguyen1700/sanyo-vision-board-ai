@@ -20,7 +20,6 @@ type Props = {
 const identityErrorMessages: Record<string, string> = {
   name: 'Bạn ơi, bí danh của bạn là gì ạ?',
   gender: 'Bạn ơi, SANYO xưng hô với bạn sao nè?',
-  phone: 'Cho tui xin số điện thoại đi người ơi ~~',
 }
 
 export function FullMotionInfo({ identity, onChange, onNext, onBack, onError, error }: Props) {

@@ -24,9 +24,7 @@ type JourneyProps = {
 const emptyIdentity: Identity = {
   name: '',
   gender: '',
-  phone: '',
   privacyConsent: false,
-  marketingConsent: false,
   dataUsageConsent: false,
 }
 export function Journey({ scenes = journeyScenes, transitionDuration = 0.8, enableGestures = true }: JourneyProps) {

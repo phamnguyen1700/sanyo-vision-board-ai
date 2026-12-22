@@ -26,17 +26,6 @@ export function FullMotionInfoForm({ identity, onChange, onBack }: { identity: I
         </select>
       </label>
 
-      <label className="fm-info-field">
-          <span>3. Mình điền số điện thoại ở đây nè</span>
-        <input
-          name="phone" value={identity.phone} onChange={e => onChange({ phone: e.target.value })}
-          type="tel"
-          autoComplete="tel"
-          placeholder="Mình điền ở đây nè"
-          required
-        />
-      </label>
-
       <div className="fm-info-form-actions">
         <CommonButton type="button" variant="outline" className="fm-info-back" icon={<ArrowLeft size={16} />} iconPosition="start" onClick={onBack}>
           Quay lại

@@ -9,13 +9,11 @@ import { PlayerTable } from './components/player-table'
 export function AdminPlayersFeature() {
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
-  const [marketingConsent, setMarketingConsent] = useState<boolean | null>(null)
   const [dataUsageConsent, setDataUsageConsent] = useState<boolean | null>(null)
 
   const statsQuery = useAdminPlayerStats()
   const playersQuery = useAdminPlayerList({
     search: search || undefined,
-    marketingConsent: marketingConsent ?? undefined,
     dataUsageConsent: dataUsageConsent ?? undefined,
     pageSize: 10,
   })
@@ -32,7 +30,6 @@ export function AdminPlayersFeature() {
   const clearFilters = () => {
     setSearchInput('')
     setSearch('')
-    setMarketingConsent(null)
     setDataUsageConsent(null)
   }
 
@@ -45,9 +42,7 @@ export function AdminPlayersFeature() {
     <section className="cms-player-page">
       <PlayerStats
         stats={statsQuery.data}
-        marketingConsent={marketingConsent}
         dataUsageConsent={dataUsageConsent}
-        onSelectMarketingConsent={() => toggleConsentFilter(marketingConsent, setMarketingConsent)}
         onSelectDataUsageConsent={() => toggleConsentFilter(dataUsageConsent, setDataUsageConsent)}
         isLoading={statsQuery.isLoading || statsQuery.isFetching}
       />
@@ -55,7 +50,6 @@ export function AdminPlayersFeature() {
         <PlayerTable
           rows={players}
           search={searchInput}
-          marketingConsent={marketingConsent}
           dataUsageConsent={dataUsageConsent}
           onSearchChange={setSearchInput}
           onClearFilters={clearFilters}
