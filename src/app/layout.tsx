@@ -3,7 +3,12 @@ import './globals.css'
 import { AppProviders } from './providers'
 
 export const metadata: Metadata = {
-  title: 'SANYO Vision Board 2027 — Cool New Me!',
+  title: 'SANYO Mát-nifest 2027',
+  icons: {
+    icon: '/favicon.png',
+    shortcut: '/favicon.png',
+    apple: '/favicon.png',
+  },
   description: 'Tạo vision board 2027 mang vibe rất riêng cùng SANYO.',
 }
 
