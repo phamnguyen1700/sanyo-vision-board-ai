@@ -45,12 +45,21 @@
 .common-button:active:not(:disabled) .common-button-face { transform: translate(2px, 2px); }
 .common-button:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
 .common-button:disabled { cursor: not-allowed; opacity: 1; }
-.common-button:disabled .common-button-face { filter: saturate(.65); }
+.common-button:disabled .common-button-face { filter: none; }
 .common-button-copy { display: grid; gap: 2px; }
 .common-button-title { white-space: nowrap; }
 .common-button-description { font-size: .92em; }
 .common-button-icon { display: inline-flex; }
 .common-button-icon svg { width: 15px; height: 15px; stroke-width: 2.5; }
+.common-button-loading-character {
+  display: inline-block;
+  white-space: pre;
+  animation: common-button-loading-bounce 900ms ease-in-out infinite;
+}
+@keyframes common-button-loading-bounce {
+  0%, 55%, 100% { transform: translateY(0); }
+  25% { transform: translateY(-5px); }
+}
 
 .single-choice-root {
   display: grid;
@@ -10180,9 +10189,29 @@ body:has(.cms-theme.dark) {
   line-height: 1.15;
   white-space: nowrap;
 }
+.fm-result-actions--new .fm-result-action .common-button-face {
+  height: 46px;
+  min-height: 46px;
+  align-items: center;
+  justify-content: center;
+}
+.fm-result-actions--new .fm-result-action .common-button-copy {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+}
 .fm-result-action--share,
 .fm-result-action--zalo {
   font-size: 12px;
+}
+.fm-result-action--share .common-button-title,
+.fm-result-action--zalo .common-button-title {
+  font-size: 1em;
+  line-height: 1.15;
+  white-space: normal;
+  text-align: center;
 }
 @media (min-width: 721px) {
   .fm-screen#result .fm-result-actions--new .common-button-face {
@@ -11112,7 +11141,7 @@ body figcaption {
   overflow-wrap: break-word;
 }
 .fm-result-board .fm-result-player-name { z-index:4; top:calc(50% - 120px); left:50%; width:20%; padding:1% 2%; font-size:clamp(9px, 1.5cqw, 20px); transform:translate(-50%, -50%) rotate(-2deg); }
-.fm-result-board .fm-result-quote { z-index:4; top:calc(76% - 10px); left:calc(18.5% - 10px); width:calc(17% + 30px); font-size:clamp(9px, 1.7cqw, 22px); line-height:1.15; }
+.fm-result-board .fm-result-quote { z-index:4; top:calc(76% - 10px); left:calc(18.5% - 10px); width:calc(17% + 5px); font-size:clamp(9px, 1.7cqw, 22px); line-height:1.15; }
 
 /* The Vibe carousel remains swipeable; navigation arrow controls stay hidden. */
 .fm-vibe-carousel-button {

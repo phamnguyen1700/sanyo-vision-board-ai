@@ -12,11 +12,15 @@ type ButtonContentProps = {
   description?: ReactNode
   icon?: ReactNode
   iconPosition?: "start" | "end"
+  loading?: boolean
+  loadingText?: string
 }
 
 type SharedButtonProps = ButtonContentProps & {
   variant?: CommonButtonVariant
   className?: string
+  loading?: boolean
+  loadingText?: string
 }
 
 type CommonButtonProps = SharedButtonProps &
@@ -32,7 +36,10 @@ function ButtonContent({
   description,
   icon,
   iconPosition = "end",
+  loading = false,
+  loadingText,
 }: ButtonContentProps) {
+  const loadingLabel = loadingText ?? (typeof children === "string" ? children : "Đang xử lý...")
   const iconElement = icon ? (
     <span className="common-button-icon" aria-hidden="true">
       {icon}
@@ -43,7 +50,20 @@ function ButtonContent({
     <span className="common-button-face">
       {iconPosition === "start" && iconElement}
       <span className="common-button-copy">
-        <span className="common-button-title">{children}</span>
+        <span className="common-button-title">
+          {loading
+            ? Array.from(loadingLabel).map((character, index) => (
+                <span
+                  className="common-button-loading-character"
+                  key={`${character}-${index}`}
+                  style={{ animationDelay: `${index * 65}ms` }}
+                  aria-hidden="true"
+                >
+                  {character}
+                </span>
+              ))
+            : children}
+        </span>
         {description ? (
           <span className="common-button-description">{description}</span>
         ) : null}
@@ -67,17 +87,23 @@ export function CommonButton({
   iconPosition,
   variant = "primary",
   className,
+  loading = false,
+  loadingText,
   ...props
 }: CommonButtonProps) {
   return (
     <button
       {...props}
+      disabled={loading || props.disabled}
+      aria-busy={loading || undefined}
       className={buttonClassName(variant, className)}
     >
       <ButtonContent
         description={description}
         icon={icon}
         iconPosition={iconPosition}
+        loading={loading}
+        loadingText={loadingText}
       >
         {children}
       </ButtonContent>
@@ -93,18 +119,23 @@ export function CommonButtonLink({
   iconPosition,
   variant = "primary",
   className,
+  loading = false,
+  loadingText,
   ...props
 }: CommonButtonLinkProps) {
   return (
     <a
       href={href}
       {...props}
+      aria-busy={loading || undefined}
       className={buttonClassName(variant, className)}
     >
       <ButtonContent
         description={description}
         icon={icon}
         iconPosition={iconPosition}
+        loading={loading}
+        loadingText={loadingText}
       >
         {children}
       </ButtonContent>

@@ -1,0 +1,23 @@
+import { endpoints } from '@/config/endpoints.config'
+import { apiClient } from '@/lib/api/client'
+import type { VisionBoardPresignResponse } from '@/types/share.types'
+
+export async function shareVisionBoardImage(file: File): Promise<string> {
+  const presignResponse = await apiClient.post<VisionBoardPresignResponse>(
+    endpoints.share.visionBoardPresign,
+    { fileSizeBytes: file.size },
+  )
+  const presign = presignResponse.data
+
+  const uploadResponse = await fetch(presign.uploadUrl, {
+    method: presign.method || 'PUT',
+    headers: presign.headers,
+    body: file,
+  })
+
+  if (!uploadResponse.ok) {
+    throw new Error(`Vision Board upload failed (${uploadResponse.status})`)
+  }
+
+  return presign.publicUrl
+}

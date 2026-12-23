@@ -51,4 +51,7 @@ export const endpoints = {
     presignImage: (questionId: string, answerId: string) =>
       `/admin/questions/${questionId}/answers/${answerId}/image/presign`,
   },
+  share: {
+    visionBoardPresign: '/share/vision-board/presign',
+  },
 } as const
