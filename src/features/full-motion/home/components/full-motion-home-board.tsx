@@ -168,6 +168,21 @@ export function FullMotionHomeBoard({ motionPhase }: { motionPhase: HomeBoardMot
                     alt=""
                   />
                   <img
+                    className="fm-board-cluster__asset fm-board-cluster__asset--broadcast-pink fm-home-motion-broadcast fm-home-motion-broadcast--same"
+                    src="/home/assets/phat-thanh/phat-thanh-hong.png"
+                    alt=""
+                  />
+                  <img
+                    className="fm-board-cluster__asset fm-board-cluster__asset--broadcast-yellow fm-home-motion-broadcast fm-home-motion-broadcast--same"
+                    src="/home/assets/phat-thanh/phat-thanh-vang.png"
+                    alt=""
+                  />
+                  <img
+                    className="fm-board-cluster__asset fm-board-cluster__asset--broadcast-blue fm-home-motion-broadcast fm-home-motion-broadcast--inverse"
+                    src="/home/assets/phat-thanh/phat-thanh-xanh.png"
+                    alt=""
+                  />
+                  <img
                     className="fm-board-cluster__asset fm-board-cluster__asset--talent-girl"
                     src="/home/assets/talent-girl.png"
                     alt=""
