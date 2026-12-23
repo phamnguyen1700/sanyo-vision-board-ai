@@ -8,7 +8,7 @@ export function FullMotionInfoPolicySelect({ identity, onChange }: { identity: I
     <fieldset className="fm-info-policy">
       <legend>Chính sách &amp; lựa chọn</legend>
 
-      <label className="journey-consent-card__item fm-info-consent">
+      <label className="fm-info-consent-card__item fm-info-consent">
         <Checkbox id="privacy-consent" name="privacyConsent" checked={identity.privacyConsent} onCheckedChange={value => onChange({ privacyConsent: value === true })} required />
         <span>
           Tôi đã đọc và đồng ý với{' '}
@@ -19,7 +19,7 @@ export function FullMotionInfoPolicySelect({ identity, onChange }: { identity: I
         </span>
       </label>
 
-      <label className="journey-consent-card__item fm-info-consent">
+      <label className="fm-info-consent-card__item fm-info-consent">
         <Checkbox id="personalization-consent" name="dataUsageConsent" checked={identity.dataUsageConsent} onCheckedChange={value => onChange({ dataUsageConsent: value === true })} />
         <span>
           Tôi đồng ý để SANYO lưu trữ và sử dụng dữ liệu của tôi cho các hoạt động chăm sóc khách hàng và nghiên cứu thị trường trong tương lai.

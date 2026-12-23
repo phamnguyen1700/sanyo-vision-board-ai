@@ -1,9 +1,0 @@
-▲ Next.js 16.3.3 (Turbopack)
-- Local:         http://localhost:3000
-- Network:       http://0.0.0.0:3000
-- Environments: .env.local
-✓ Ready in 534ms
-✓ Running next.config.mjs took 25ms
-
- HEAD / 200 in 543ms (next.js: 215ms, application-code: 328ms)
- HEAD / 200 in 36ms (next.js: 4ms, application-code: 31ms)

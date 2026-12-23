@@ -1,5 +1,4 @@
 import { useEffect, useId, useState } from "react";
-import styles from "./single-choice-selector.module.css";
 
 export type SingleChoiceOption = { value: string; label: string };
 
@@ -41,7 +40,7 @@ export function SingleChoiceSelector({
 
   return (
     <div
-      className={`${styles.root}${className ? ` ${className}` : ""}`}
+      className={`single-choice-root${className ? ` ${className}` : ""}`}
       role="radiogroup"
     >
       {options.map((option) => {
@@ -49,9 +48,9 @@ export function SingleChoiceSelector({
           selectedOption?.value === option.value ||
           selectedOption?.label === option.label;
         return (
-          <label className={styles.option} key={option.value}>
+          <label className="single-choice-option" key={option.value}>
             <input
-              className={styles.nativeInput}
+              className="single-choice-native-input"
               type="radio"
               name={groupName}
               value={option.value}
@@ -61,15 +60,15 @@ export function SingleChoiceSelector({
                 onChange(option.value);
               }}
             />
-            <span className={styles.box} aria-hidden="true" />
-            <span className={styles.label}>{option.label}</span>
+            <span className="single-choice-box" aria-hidden="true" />
+            <span className="single-choice-label">{option.label}</span>
           </label>
         );
       })}
       {allowCustom && (
-        <label className={`${styles.option} ${styles.customOption}`}>
+        <label className="single-choice-option single-choice-custom-option">
           <input
-            className={styles.nativeInput}
+            className="single-choice-native-input"
             type="radio"
             name={groupName}
             checked={customActive}
@@ -79,11 +78,11 @@ export function SingleChoiceSelector({
             }}
           />
 
-          <span className={styles.box} aria-hidden="true" />
-          <span className={styles.label}>{customLabel}</span>
+          <span className="single-choice-box" aria-hidden="true" />
+          <span className="single-choice-label">{customLabel}</span>
 
           <input
-            className={styles.customInput}
+            className="single-choice-custom-input"
             type="text"
             maxLength={36}
             value={customText}

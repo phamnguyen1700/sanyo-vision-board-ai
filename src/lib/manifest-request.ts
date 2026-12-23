@@ -1,12 +1,12 @@
 import type { Session } from './vision-session'
-import type { JourneyScene, TopicId } from './journey-flow'
-import type { JourneyQuestion } from '@/types/journey-question.types'
+import type { FullMotionScene, TopicId } from './full-motion-flow'
+import type { Question } from '@/types/question.types'
 import type { PlayerManifestRequest } from '@/types/player.types'
 
 export function buildManifestRequest(
   session: Session,
-  topicScenes: readonly JourneyScene[],
-  orderedQuestions: readonly JourneyQuestion[],
+  topicScenes: readonly FullMotionScene[],
+  orderedQuestions: readonly Question[],
 ): PlayerManifestRequest {
   const questionCodeByTopic = Object.fromEntries(
     topicScenes.map((scene, index) => [scene.topicId, orderedQuestions[index]?.code]),

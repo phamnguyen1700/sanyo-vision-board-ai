@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import type { VibeCard } from '../../types'
+import type { VibeCard } from '@/types/full-motion.types'
 
 type Props = {
   vibes: VibeCard[]

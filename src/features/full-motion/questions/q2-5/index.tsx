@@ -1,6 +1,6 @@
 import type { ComponentType, RefObject } from 'react'
-import type { MotionQuestion } from '../../types'
-import type { JourneyQuestion } from '@/types/journey-question.types'
+import type { MotionQuestion } from '@/types/full-motion.types'
+import type { Question } from '@/types/question.types'
 import { FullMotionQ2 } from './q2'
 import { FullMotionQ3 } from './q3'
 import { FullMotionQ4 } from './q4'
@@ -9,7 +9,8 @@ import { FullMotionQ5 } from './q5'
 type Props = {
   questions: MotionQuestion[]
   answers: Record<string, string>
-  journeyQuestions: JourneyQuestion[]
+  questionsConfig: Question[]
+  editing: boolean
   activeIndex: number
   stackRef: RefObject<HTMLDivElement | null>
   onAnswer: (questionId: string, answerId: string) => void
@@ -20,12 +21,13 @@ type Props = {
 type QuestionProps = {
   question: MotionQuestion
   flowNumber: number
-  legacyQuestion?: JourneyQuestion
+  configuredQuestion?: Question
   selectedAnswer: string
   isLastStep: boolean
   onAnswer: (questionId: string, answerId: string) => void
   onBack: () => void
   onNext: () => void
+  editing: boolean
 }
 
 const LEGACY_QUESTION_INDEX: Record<string, number> = {
@@ -42,7 +44,7 @@ const QUESTION_COMPONENTS: Record<string, ComponentType<QuestionProps>> = {
   learning: FullMotionQ5,
 }
 
-export function FullMotionQ2ToQ5({ questions, answers, journeyQuestions, activeIndex, stackRef, onAnswer, onBack, onNext }: Props) {
+export function FullMotionQ2ToQ5({ questions, answers, questionsConfig, editing, activeIndex, stackRef, onAnswer, onBack, onNext }: Props) {
   if (questions.length === 0) return null
 
   return (
@@ -64,7 +66,8 @@ export function FullMotionQ2ToQ5({ questions, answers, journeyQuestions, activeI
               <Question
                 question={question}
                 flowNumber={index + 2}
-                legacyQuestion={journeyQuestions[LEGACY_QUESTION_INDEX[question.id]]}
+                configuredQuestion={questionsConfig[LEGACY_QUESTION_INDEX[question.id]]}
+                editing={editing}
                 selectedAnswer={answers[question.id] ?? ''}
                 isLastStep={index === questions.length - 1}
                 onAnswer={onAnswer}

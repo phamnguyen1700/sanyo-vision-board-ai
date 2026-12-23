@@ -19,8 +19,11 @@ export const queryKeys = {
       fillSummary: () => ['sanyo', 'admin', 'image-pool', 'fill-summary'] as const,
     },
   },
-  journey: {
-    questions: () => ['sanyo', 'journey', 'questions'] as const,
-    player: (id: string) => ['sanyo', 'journey', 'player', id] as const,
+  questions: {
+    list: () => ['sanyo', 'questions'] as const,
+  },
+  player: {
+    detail: (id: string) => ['sanyo', 'player', id] as const,
+    imageQueue: (id: string) => ['sanyo', 'player', id, 'image-queue'] as const,
   },
 } as const

@@ -2,13 +2,13 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import type { FormEvent } from "react";
 import { useMemo } from "react";
 import { CommonButton, SingleChoiceSelector } from "@/components/common";
-import { useFullMotionStore } from "@/stores/full-motion.store";
-import type { JourneyQuestion } from "@/types/journey-question.types";
-import type { MotionQuestion } from "../../../types";
+import type { Question } from "@/types/question.types";
+import type { MotionQuestion } from "@/types/full-motion.types";
 
 type Props = {
   question: MotionQuestion;
-  legacyQuestion?: JourneyQuestion;
+  configuredQuestion?: Question;
+  editing: boolean;
   selectedAnswer: string;
   isLastStep: boolean;
   onAnswer: (questionId: string, answerId: string) => void;
@@ -18,16 +18,14 @@ type Props = {
 
 export function FullMotionQuestionAnswerForm({
   question,
-  legacyQuestion,
+  configuredQuestion,
+  editing,
   selectedAnswer,
   isLastStep,
   onAnswer,
   onBack,
   onNext,
 }: Props) {
-  const editing = useFullMotionStore(
-    (state) => state.session?.editingTopicId === question.id,
-  );
   const customAnswerValue =
     question.id === "career"
       ? "other_achievement"
@@ -37,13 +35,13 @@ export function FullMotionQuestionAnswerForm({
           ? "other_destination"
           : undefined;
 
-  const customAnswer = legacyQuestion?.answers.find(
+  const customAnswer = configuredQuestion?.answers.find(
     (answer) => answer.value === customAnswerValue,
   );
 
   const answerOptions = useMemo(() => {
     const configuredOptions =
-      legacyQuestion?.answers
+      configuredQuestion?.answers
         .filter((answer) => answer.value !== customAnswerValue)
         .map((answer) => ({
           value: answer.value,
@@ -58,9 +56,9 @@ export function FullMotionQuestionAnswerForm({
             value: answer.id,
             label: answer.label,
           }));
-  }, [legacyQuestion, question, customAnswerValue]);
+  }, [configuredQuestion, question, customAnswerValue]);
 
-  const allowCustomAnswer = legacyQuestion?.allowCustomAnswer ?? true;
+  const allowCustomAnswer = configuredQuestion?.allowCustomAnswer ?? true;
 
   const fallbackCustomLabel =
     question.id === "career"
@@ -86,7 +84,7 @@ export function FullMotionQuestionAnswerForm({
 
   return (
     <form
-      className="fm-question-step-form journey--screens"
+      className="fm-question-step-form"
       onSubmit={handleSubmit}
     >
       <SingleChoiceSelector

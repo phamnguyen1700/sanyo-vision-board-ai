@@ -1,12 +1,13 @@
-import type { MotionQuestion } from '../../../types'
-import type { JourneyQuestion } from '@/types/journey-question.types'
+import type { MotionQuestion } from '@/types/full-motion.types'
+import type { Question } from '@/types/question.types'
 import { RelationshipQuestionText } from './components/text'
 import { RelationshipQuestionForm } from './components/form'
 
 type Props = {
   question: MotionQuestion
   flowNumber: number
-  legacyQuestion?: JourneyQuestion
+  configuredQuestion?: Question
+  editing: boolean
   selectedAnswer: string
   isLastStep: boolean
   onAnswer: (questionId: string, answerId: string) => void
@@ -17,7 +18,8 @@ type Props = {
 export function FullMotionQ3({
   question,
   flowNumber,
-  legacyQuestion,
+  configuredQuestion,
+  editing,
   selectedAnswer,
   isLastStep,
   onAnswer,
@@ -34,7 +36,8 @@ export function FullMotionQ3({
         <RelationshipQuestionText question={question} flowNumber={flowNumber} />
         <RelationshipQuestionForm
           question={question}
-          legacyQuestion={legacyQuestion}
+          configuredQuestion={configuredQuestion}
+          editing={editing}
           selectedAnswer={selectedAnswer}
           isLastStep={isLastStep}
           onAnswer={onAnswer}

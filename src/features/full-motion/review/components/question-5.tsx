@@ -1,4 +1,4 @@
-import type { MotionQuestion } from '../../types'
+import type { MotionQuestion } from '@/types/full-motion.types'
 
 type Props = {
   question?: MotionQuestion

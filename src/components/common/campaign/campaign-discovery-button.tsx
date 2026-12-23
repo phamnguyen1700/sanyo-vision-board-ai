@@ -2,7 +2,7 @@ import type { ComponentProps } from "react";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Expand } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CampaignTapePatches } from "./campaign-tape";
-import type { SceneTransition } from "@/lib/journey-flow";
+import type { SceneTransition } from "@/lib/full-motion-flow";
 import { cn } from "@/lib/utils";
 
 type CampaignDiscoveryButtonProps = Omit<

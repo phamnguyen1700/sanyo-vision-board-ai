@@ -4,7 +4,6 @@ import type {
   ReactNode,
 } from "react"
 import { cn } from "@/lib/utils"
-import styles from "./button.module.css"
 
 export type CommonButtonVariant = "primary" | "outline"
 
@@ -35,18 +34,18 @@ function ButtonContent({
   iconPosition = "end",
 }: ButtonContentProps) {
   const iconElement = icon ? (
-    <span className={styles.icon} aria-hidden="true">
+    <span className="common-button-icon" aria-hidden="true">
       {icon}
     </span>
   ) : null
 
   return (
-    <span className={cn(styles.face, "common-button-face")}>
+    <span className="common-button-face">
       {iconPosition === "start" && iconElement}
-      <span className={cn(styles.copy, "common-button-copy")}>
-        <span className={cn(styles.title, "common-button-title")}>{children}</span>
+      <span className="common-button-copy">
+        <span className="common-button-title">{children}</span>
         {description ? (
-          <span className={styles.description}>{description}</span>
+          <span className="common-button-description">{description}</span>
         ) : null}
       </span>
       {iconPosition === "end" && iconElement}
@@ -58,7 +57,7 @@ function buttonClassName(
   variant: CommonButtonVariant,
   className?: string,
 ) {
-  return cn(styles.button, styles[variant], className)
+  return cn("common-button", `common-button--${variant}`, className)
 }
 
 export function CommonButton({

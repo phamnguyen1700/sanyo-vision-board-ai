@@ -6,4 +6,8 @@ const rawApiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL
 
 export const env = {
   apiBaseUrl: trimTrailingSlash(rawApiBaseUrl || 'http://127.0.0.1:8000'),
+  disableManifestApi: process.env.NEXT_PUBLIC_DISABLE_MANIFEST_API === 'true',
+  manifestLoadingVideoUrl: process.env.NEXT_PUBLIC_MANIFEST_LOADING_VIDEO_URL || '',
+  manifestLoadingMobileVideoUrl: process.env.NEXT_PUBLIC_MANIFEST_LOADING_VIDEO_MOBILE_URL || '',
+  zaloOaUrl: process.env.NEXT_PUBLIC_ZALO_OA_URL || 'https://zalo.me/3279990221060310550',
 } as const

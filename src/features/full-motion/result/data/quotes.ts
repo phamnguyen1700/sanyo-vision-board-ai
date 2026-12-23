@@ -1,4 +1,4 @@
-import type { VibeCard } from '../../types'
+import type { VibeCard } from '@/types/full-motion.types'
 
 export type ResultQuote = {
   text: string

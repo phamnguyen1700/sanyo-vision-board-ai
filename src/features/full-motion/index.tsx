@@ -3,6 +3,33 @@
 import { useLayoutEffect, useRef } from 'react'
 import { useFullMotionStore } from '@/stores/full-motion.store'
 import { FullMotionFlow } from './components/full-motion-flow'
+import { useManifest, useMotionQuestions } from '@/hooks/full-motion'
+import {
+  useCreatePlayerDraft,
+  useGenerateCustomPlayerImage,
+  useUpsertPlayerAnswer,
+} from '@/hooks/player'
+import type { Session } from '@/lib/vision-session'
+
+function FullMotionFeature({ session, demo }: { session: Session; demo: boolean }) {
+  const data = useMotionQuestions(demo, true, session.identity.gender)
+  const result = useManifest(session, data.ordered, demo)
+  const createDraft = useCreatePlayerDraft()
+  const upsertAnswer = useUpsertPlayerAnswer()
+  const generateCustomImage = useGenerateCustomPlayerImage()
+
+  return (
+    <FullMotionFlow
+      session={session}
+      demo={demo}
+      data={data}
+      result={result}
+      createDraft={createDraft}
+      upsertAnswer={upsertAnswer}
+      generateCustomImage={generateCustomImage}
+    />
+  )
+}
 
 export function FullMotion() {
   const { session, restore, demo } = useFullMotionStore()
@@ -45,7 +72,7 @@ export function FullMotion() {
           <img src="/JAPAN%20QUALITY%20for%20Sanyo.png" alt="JAPAN QUALITY" />
         </a>
       </header>
-      {session && <FullMotionFlow key={session.boardId} session={session} demo={demo} />}
+      {session && <FullMotionFeature key={session.boardId} session={session} demo={demo} />}
     </main>
   )
 }

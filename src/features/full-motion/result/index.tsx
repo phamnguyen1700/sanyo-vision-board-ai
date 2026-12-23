@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Download, Share2, Copy, RotateCcw } from 'lucide-react'
 import { CommonButton } from '@/components/common/button'
-import type { VibeCard } from '../types'
-import type { useManifest } from '../hooks/use-manifest'
+import type { VibeCard } from '@/types/full-motion.types'
+import type { useManifest } from '@/hooks/full-motion/use-manifest'
 import { exportBoard } from './export-board'
 import { FullMotionResultQuestion2 } from './components/question-2'
 import { FullMotionResultQuestion3 } from './components/question-3'
@@ -13,6 +13,7 @@ import { AnswerBanner } from './components/answer-banner'
 import { ResultNote } from './components/result-note'
 import { TiltCard } from '@/components/motion/tilt-card'
 import { ZoomCard } from '@/components/motion/zoom-card'
+import { env } from '@/config/env.config'
 
 type Props = {
   vibe: VibeCard
@@ -49,7 +50,7 @@ export function FullMotionResult({ vibe, playerName, result, answers, quoteSeed,
       queuePosition: queueItem?.queuePosition ?? slot.queuePosition,
     }
   })
-  const zaloOaUrl = process.env.NEXT_PUBLIC_ZALO_OA_URL || defaultZaloOaUrl
+  const zaloOaUrl = env.zaloOaUrl || defaultZaloOaUrl
 
   async function composeResultBoard(root: HTMLElement) {
     const currentBoard = root.querySelector<HTMLElement>('.fm-result-board')

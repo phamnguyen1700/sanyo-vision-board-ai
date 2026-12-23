@@ -1,6 +1,8 @@
-export function FullMotionHomeBoard() {
+import type { HomeBoardMotionPhase } from '@/hooks/full-motion/use-home-board-motion'
+
+export function FullMotionHomeBoard({ motionPhase }: { motionPhase: HomeBoardMotionPhase }) {
   return (
-      <div className="fm-board-wrap">
+      <div className={`fm-board-wrap fm-home-board fm-home-board--${motionPhase}`}>
                 <div className="fm-corkboard" aria-label="Bang cam hung 2027" />
 
                 <div
@@ -9,17 +11,17 @@ export function FullMotionHomeBoard() {
                   aria-label="Thoai mai, that don gian"
                 >
                   <img
-                    className="fm-board-cluster__asset fm-board-cluster__asset--comfort"
+                    className="fm-board-cluster__asset fm-board-cluster__asset--comfort fm-home-motion-tilt fm-home-motion-tilt--a"
                     src="/home/assets/thoai-mai.png"
                     alt="Thoai mai"
                   />
                   <img
-                    className="fm-board-cluster__asset fm-board-cluster__asset--simple"
+                    className="fm-board-cluster__asset fm-board-cluster__asset--simple fm-home-motion-tilt fm-home-motion-tilt--b"
                     src="/home/assets/that-don-gian.png"
                     alt="That don gian"
                   />
                   <img
-                    className="fm-board-cluster__asset fm-board-cluster__asset--blue-star"
+                    className="fm-board-cluster__asset fm-board-cluster__asset--blue-star fm-home-motion-tilt fm-home-motion-tilt--c"
                     src="/home/assets/sao-xanh-bien.png"
                     alt=""
                   />
@@ -73,12 +75,12 @@ export function FullMotionHomeBoard() {
                     alt=""
                   />
                   <img
-                    className="fm-board-cluster__asset fm-board-cluster__asset--cool-label"
+                    className="fm-board-cluster__asset fm-board-cluster__asset--cool-label fm-home-motion-tilt fm-home-motion-tilt--d"
                     src="/home/assets/dung-cool.png"
                     alt="Dung Cool"
                   />
                   <img
-                    className="fm-board-cluster__asset fm-board-cluster__asset--quality-label"
+                    className="fm-board-cluster__asset fm-board-cluster__asset--quality-label fm-home-motion-tilt fm-home-motion-tilt--e"
                     src="/home/assets/dung-chat.png"
                     alt="Dung Chat"
                   />
@@ -174,7 +176,7 @@ export function FullMotionHomeBoard() {
 
                 <div className="fm-board-cluster fm-board-cluster--callout">
                   <img
-                    className="fm-board-cluster__asset fm-board-cluster__asset--callout-arrow"
+                    className="fm-board-cluster__asset fm-board-cluster__asset--callout-arrow fm-home-motion-pulse"
                     src="/home/assets/mui-ten.png"
                     alt=""
                   />

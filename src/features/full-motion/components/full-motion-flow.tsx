@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { getResumeScreen, journeyScenes } from "@/lib/journey-flow";
+import { getResumeScreen, fullMotionScenes } from "@/lib/full-motion-flow";
 import {
   identitySchema,
   type Identity,
@@ -9,13 +9,13 @@ import {
 } from "@/lib/vision-session";
 import { useFullMotionStore } from "@/stores/full-motion.store";
 import { CommonButton } from "@/components/common/button";
-import { useManifest } from "../hooks/use-manifest";
-import { useMotionQuestions } from "../hooks/use-motion-questions";
-import {
+import type {
   useCreatePlayerDraft,
   useGenerateCustomPlayerImage,
   useUpsertPlayerAnswer,
-} from "@/hooks/journey";
+} from "@/hooks/player";
+import { env } from "@/config/env.config";
+import type { useManifest, useMotionQuestions } from "@/hooks/full-motion";
 import { FullMotionHome } from "../home";
 import { FullMotionInfo } from "../info";
 import { FullMotionQ1 } from "../q1";
@@ -39,16 +39,21 @@ const anchors = [
 export function FullMotionFlow({
   session,
   demo,
+  data,
+  result,
+  createDraft,
+  upsertAnswer,
+  generateCustomImage,
 }: {
   session: Session;
   demo: boolean;
+  data: ReturnType<typeof useMotionQuestions>;
+  result: ReturnType<typeof useManifest>;
+  createDraft: ReturnType<typeof useCreatePlayerDraft>;
+  upsertAnswer: ReturnType<typeof useUpsertPlayerAnswer>;
+  generateCustomImage: ReturnType<typeof useGenerateCustomPlayerImage>;
 }) {
   const { update, reset } = useFullMotionStore();
-  const data = useMotionQuestions(demo, true, session.identity.gender);
-  const result = useManifest(session, data.ordered, demo);
-  const createDraft = useCreatePlayerDraft();
-  const upsertAnswer = useUpsertPlayerAnswer();
-  const generateCustomImage = useGenerateCustomPlayerImage();
   const viewport = useRef<HTMLDivElement>(null);
   const previous = useRef<number | null>(null);
   const animationFrame = useRef<number | null>(null);
@@ -60,8 +65,8 @@ export function FullMotionFlow({
   const [manifestLoadingVisible, setManifestLoadingVisible] = useState(false);
   const manifestLoadingVideo = useRef<ManifestLoadingOverlayHandle>(null);
   const manifestStartTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const manifestLoadingVideoUrl = process.env.NEXT_PUBLIC_MANIFEST_LOADING_VIDEO_URL ?? "";
-  const manifestLoadingMobileVideoUrl = process.env.NEXT_PUBLIC_MANIFEST_LOADING_VIDEO_MOBILE_URL ?? "";
+  const manifestLoadingVideoUrl = env.manifestLoadingVideoUrl;
+  const manifestLoadingMobileVideoUrl = env.manifestLoadingMobileVideoUrl;
   const editing = session.editingTopicId;
   const answers: Record<string, string> = {};
   for (const [key, answer] of Object.entries(session.answers)) {
@@ -76,8 +81,8 @@ export function FullMotionFlow({
     session.activeScreenId === "result" && (result.pending || result.failed);
   const requested = showingRequest
     ? "result"
-    : getResumeScreen(journeyScenes, session);
-  const index = journeyScenes.findIndex((scene) => scene.id === requested);
+    : getResumeScreen(fullMotionScenes, session);
+  const index = fullMotionScenes.findIndex((scene) => scene.id === requested);
   const page =
     !session.identity.privacyConsent && index > 1
       ? 1
@@ -120,7 +125,7 @@ export function FullMotionFlow({
   }
 
   async function persistAnswer(pageIndex: number, playerId: string) {
-    const scene = journeyScenes[pageIndex];
+    const scene = fullMotionScenes[pageIndex];
     if (!scene.topicId) return;
     const value = answers[scene.id]?.trim();
     const question = data.ordered[pageIndex - 2];
@@ -206,11 +211,11 @@ export function FullMotionFlow({
   }, [page]);
 
   function go(target: number, edit = false) {
-    if (blocked || !journeyScenes[target]) return;
+    if (blocked || !fullMotionScenes[target]) return;
     setError("");
     update({
-      activeScreenId: journeyScenes[target].id,
-      editingTopicId: edit ? journeyScenes[target].topicId : undefined,
+      activeScreenId: fullMotionScenes[target].id,
+      editingTopicId: edit ? fullMotionScenes[target].topicId : undefined,
       manifestPhase: undefined,
     });
   }
@@ -241,7 +246,7 @@ export function FullMotionFlow({
       });
     }
     if (page >= 2) {
-      const value = answers[journeyScenes[page].id]?.trim();
+      const value = answers[fullMotionScenes[page].id]?.trim();
       if (!data.ready || !value || (page === 2 && !vibe)) return;
       if (value.length > 2000)
         return setError("Câu trả lời tối đa 2.000 ký tự.");
@@ -261,7 +266,7 @@ export function FullMotionFlow({
       update({ identity: { ...session.identity, ...parsed.data } });
     }
     if (page >= 2) {
-      const value = answers[journeyScenes[page].id]?.trim();
+      const value = answers[fullMotionScenes[page].id]?.trim();
       if (!data.ready || !value || (page === 2 && !vibe)) return;
       if (value.length > 2000)
         return setError("Cau tra loi toi da 2.000 ky tu.");
@@ -324,12 +329,13 @@ export function FullMotionFlow({
     >
       <div className="fm-screen" id="top" inert={page !== 0}>
         <div className="fm-grid">
-          <FullMotionHome />
+          <FullMotionHome active={page === 0} />
         </div>
       </div>
       <div className="fm-screen" id="info" inert={page !== 1}>
         <div className="fm-grid">
           <FullMotionInfo
+            active={page === 1}
             identity={session.identity}
             onChange={changeIdentity}
             onNext={next}
@@ -343,6 +349,7 @@ export function FullMotionFlow({
         <div className="fm-grid">
           {data.ready ? (
             <FullMotionQ1
+              active={page === 2}
               vibes={data.vibes}
               vibe={vibe?.id ?? ""}
               onVibe={(value) => answer("vibe", value)}
@@ -369,7 +376,8 @@ export function FullMotionFlow({
         key={String(data.ready)}
         questions={data.questions}
         answers={answers}
-        journeyQuestions={data.ordered}
+        questionsConfig={data.ordered}
+        editing={!!editing}
         onAnswer={answer}
         onNext={next}
         onBack={back}
@@ -379,6 +387,7 @@ export function FullMotionFlow({
       <div className="fm-screen" id="review" inert={page !== 7}>
         <div className="fm-grid">
           <FullMotionReview
+            active={page === 7}
             vibe={vibe}
             vibeIndex={vibeIndex}
             answers={answers}

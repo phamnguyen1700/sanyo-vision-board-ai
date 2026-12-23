@@ -1,4 +1,5 @@
 import { ArrowLeft, ArrowRight } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { CommonButton } from '@/components/common/button'
 import { FullMotionReviewText } from './components/text'
 import { FullMotionReviewQuestion1 } from './components/question-1'
@@ -6,9 +7,10 @@ import { FullMotionReviewQuestion2 } from './components/question-2'
 import { FullMotionReviewQuestion3 } from './components/question-3'
 import { FullMotionReviewQuestion4 } from './components/question-4'
 import { FullMotionReviewQuestion5 } from './components/question-5'
-import type { MotionQuestion, VibeCard } from '../types'
+import type { MotionQuestion, VibeCard } from '@/types/full-motion.types'
 
 type Props = {
+  active?: boolean
   vibe?: VibeCard
   vibeIndex?: number
   onEdit?: (index: number) => void
@@ -18,7 +20,26 @@ type Props = {
   questions: MotionQuestion[]
 }
 
-export function FullMotionReview({ vibe, vibeIndex = 0, answers, questions, onEdit = () => {}, onBack, onManifest }: Props) {
+export function FullMotionReview({ active = false, vibe, vibeIndex = 0, answers, questions, onEdit = () => {}, onBack, onManifest }: Props) {
+  const wasActive = useRef(active)
+  const [entryPhase, setEntryPhase] = useState<'hidden' | 'entering' | 'idle'>(
+    active ? 'entering' : 'hidden',
+  )
+
+  useEffect(() => {
+    if (!active) {
+      wasActive.current = false
+      setEntryPhase('hidden')
+      return
+    }
+
+    if (!wasActive.current) setEntryPhase('entering')
+    wasActive.current = true
+
+    const timer = window.setTimeout(() => setEntryPhase('idle'), 1900)
+    return () => window.clearTimeout(timer)
+  }, [active])
+
   const careerQuestion = questions.find((question) => question.id === 'career')
   const relationshipQuestion = questions.find((question) => question.id === 'relationships')
   const travelQuestion = questions.find((question) => question.id === 'travel')
@@ -26,7 +47,7 @@ export function FullMotionReview({ vibe, vibeIndex = 0, answers, questions, onEd
 
   return (
     <section className="fm-review" aria-labelledby="fm-review-title">
-      <div className="fm-review-frame">
+      <div className={`fm-review-frame fm-review-frame--${entryPhase}`}>
         <img className="fm-review-cover" src="/review/bia.png" alt="" aria-hidden="true" />
         <img className="fm-review-red-liner" src="/review/giay-lot-do.png" alt="" aria-hidden="true" />
         <img className="fm-review-paper" src="/review/giay-vo-trang-doc.png" alt="" aria-hidden="true" />

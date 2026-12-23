@@ -1,4 +1,4 @@
-import type { VibeCard } from '../../types'
+import type { VibeCard } from '@/types/full-motion.types'
 
 export function FullMotionReviewQuestion1({ item, slotIndex = 0 }: { item?: VibeCard; slotIndex?: number }) {
   if (!item) return null

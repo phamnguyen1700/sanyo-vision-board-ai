@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import type { VibeCard } from '../../types'
+import type { VibeCard } from '@/types/full-motion.types'
 
 type ResultNoteProps = {
   vibe: VibeCard

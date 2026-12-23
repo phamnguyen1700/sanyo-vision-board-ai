@@ -1,10 +1,11 @@
-import type { MotionQuestion } from '../../../../types'
-import type { JourneyQuestion } from '@/types/journey-question.types'
+import type { MotionQuestion } from '@/types/full-motion.types'
+import type { Question } from '@/types/question.types'
 import { FullMotionQuestionAnswerForm } from '../../components/answer-form'
 
 type Props = {
   question: MotionQuestion
-  legacyQuestion?: JourneyQuestion
+  configuredQuestion?: Question
+  editing: boolean
   selectedAnswer: string
   isLastStep: boolean
   onAnswer: (questionId: string, answerId: string) => void

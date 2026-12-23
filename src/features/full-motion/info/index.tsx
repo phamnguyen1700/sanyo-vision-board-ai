@@ -2,13 +2,14 @@
 
 import type { Identity } from '@/lib/vision-session'
 import { identitySchema } from '@/lib/vision-session'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { CommonButton } from '@/components/common/button'
 import { FullMotionInfoForm } from './components/full-motion-info-form'
 import { FullMotionInfoHeading } from './components/full-motion-info-heading'
 import { FullMotionInfoPolicySelect } from './components/full-motion-info-policy-select'
 
 type Props = {
+  active?: boolean
   identity: Identity
   onChange: (patch: Partial<Identity>) => void
   onNext: () => void
@@ -22,9 +23,27 @@ const identityErrorMessages: Record<string, string> = {
   gender: 'Bạn ơi, SANYO xưng hô với bạn sao nè?',
 }
 
-export function FullMotionInfo({ identity, onChange, onNext, onBack, onError, error }: Props) {
+export function FullMotionInfo({ active = false, identity, onChange, onNext, onBack, onError, error }: Props) {
   const carousel = useRef<HTMLDivElement>(null)
   const [slide, setSlide] = useState(0)
+  const wasActive = useRef(active)
+  const [entryPhase, setEntryPhase] = useState<'hidden' | 'entering' | 'idle'>(
+    active ? 'entering' : 'hidden',
+  )
+
+  useEffect(() => {
+    if (!active) {
+      wasActive.current = false
+      setEntryPhase('hidden')
+      return
+    }
+
+    if (!wasActive.current) setEntryPhase('entering')
+    wasActive.current = true
+
+    const timer = window.setTimeout(() => setEntryPhase('idle'), 1750)
+    return () => window.clearTimeout(timer)
+  }, [active])
 
   function showSlide(index: number) {
     const track = carousel.current
@@ -83,7 +102,7 @@ export function FullMotionInfo({ identity, onChange, onNext, onBack, onError, er
 
   return (
     <section className="fm-info-section">
-      <div className="fm-info-frame">
+      <div className={`fm-info-frame fm-info-frame--${entryPhase}`}>
         <img className="fm-info-frame__cover" src="/info/bia.png" alt="" />
         <img className="fm-info-frame__paper" src="/info/giay-vo-trang.png" alt="" />
         <div className="fm-info-frame__left-cluster" aria-hidden="true">

@@ -1,5 +1,5 @@
 import type { TopicAnswer } from "./vision-topics";
-import type { JourneyScreenId, TopicId } from "./journey-flow";
+import type { FullMotionScreenId, TopicId } from "./full-motion-flow";
 import { z } from "zod";
 
 export const identitySchema = z.object({
@@ -21,7 +21,7 @@ export type Session = {
   boardId: string;
   playerId?: string;
   manifestPhase?: "result";
-  activeScreenId?: JourneyScreenId;
+  activeScreenId?: FullMotionScreenId;
   editingTopicId?: TopicId;
 };
 

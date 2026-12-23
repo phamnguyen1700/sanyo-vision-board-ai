@@ -1,4 +1,4 @@
-import type { VibeCard } from '../../types'
+import type { VibeCard } from '@/types/full-motion.types'
 
 const vibeStickers: Record<string, string> = {
   creative: '/result/1/VISION_BOARD_Template_SangTao.png',

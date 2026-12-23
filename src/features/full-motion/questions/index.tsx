@@ -1,8 +1,8 @@
 'use client'
 
 import { useLayoutEffect, useRef, useState } from 'react'
-import type { MotionQuestion } from '../types'
-import type { JourneyQuestion } from '@/types/journey-question.types'
+import type { MotionQuestion } from '@/types/full-motion.types'
+import type { Question } from '@/types/question.types'
 import { FullMotionQ2ToQ5 } from './q2-5'
 
 
@@ -13,13 +13,14 @@ type Props = {
   onBack: () => void
   questions: MotionQuestion[]
   answers: Record<string, string>
-  journeyQuestions: JourneyQuestion[]
+  questionsConfig: Question[]
+  editing: boolean
   onAnswer: (questionId: string, answerId: string) => void
 }
 
 const anchors = ['questions', 'q3', 'q4', 'q5']
 
-export function FullMotionQuestions({ inactive, error, questions, answers, journeyQuestions, onAnswer, onNext, onBack }: Props) {
+export function FullMotionQuestions({ inactive, error, questions, answers, questionsConfig, editing, onAnswer, onNext, onBack }: Props) {
   const steps = questions.slice(0, anchors.length)
   const [stepIndex, setStepIndex] = useState(0)
   const trackRef = useRef<HTMLElement>(null)
@@ -70,7 +71,8 @@ export function FullMotionQuestions({ inactive, error, questions, answers, journ
           <FullMotionQ2ToQ5
             questions={steps}
             answers={answers}
-            journeyQuestions={journeyQuestions}
+            questionsConfig={questionsConfig}
+            editing={editing}
             activeIndex={stepIndex}
             stackRef={stackRef}
             onAnswer={onAnswer}

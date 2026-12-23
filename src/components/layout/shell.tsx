@@ -4,7 +4,7 @@ import { Wind } from 'lucide-react'
 
 export function Shell({ children, immersive = false }: { children: React.ReactNode; immersive?: boolean }) {
   return (
-    <div className={`site-shell ${immersive ? 'site-shell--journey' : ''}`}>
+    <div className={`site-shell ${immersive ? 'site-shell--full-motion' : ''}`}>
       <header className="site-header">
         <a href="/" className="brand">
           <span className="brand-mark">S</span>
