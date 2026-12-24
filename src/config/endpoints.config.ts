@@ -53,6 +53,5 @@ export const endpoints = {
   },
   share: {
     visionBoardPresign: '/share/vision-board/presign',
-    visionBoardShare: (shareId: string) => `/share/vision-board/${shareId}`,
   },
 } as const

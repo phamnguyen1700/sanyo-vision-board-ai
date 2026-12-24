@@ -26,7 +26,7 @@ type Props = {
   onReplay: () => void;
 };
 
-type SharePhase = "idle" | "copied" | "copied-two-lines" | "thanks" | "loading";
+type SharePhase = "idle" | "copied-two-lines" | "loading";
 
 const vibeVisionBoards: Record<string, string> = {
   creative: "/result/1/Tudo.png",
@@ -136,19 +136,20 @@ export function FullMotionResult({
 
     */
     try {
-      const url = location.origin + location.pathname + location.search;
       if (action === "copy") {
+        const url = location.origin + location.pathname + location.search;
         await navigator.clipboard.writeText(url);
         setMessage("Đã sao chép liên kết chương trình.");
         return;
       }
 
+      const isMobile = window.matchMedia("(max-width: 720px)").matches;
       if (action === "share") {
-        const shareCaption =
-          "Mình vừa tạo Vision Board 2027 cùng SANYO 🌿\n\n#SANYO #VisionBoard2027";
-        setSharePhase("copied-two-lines");
-        await copyText(VISION_BOARD_SHARE_CAPTION);
-        await wait(SHARE_THANKS_DELAY_MS);
+        if (!isMobile) {
+          setSharePhase("copied-two-lines");
+          await copyText(VISION_BOARD_SHARE_CAPTION);
+          await wait(SHARE_THANKS_DELAY_MS);
+        }
         setSharePhase("loading");
       }
 
@@ -162,9 +163,24 @@ export function FullMotionResult({
       );
 
       if (action === "share") {
-        const caption =
-          "Mình vừa tạo Vision Board 2027 cùng SANYO 🌿\n\n#SANYO #VisionBoard2027";
-        await copyText(VISION_BOARD_SHARE_CAPTION);
+        if (isMobile) {
+          const files = [file];
+          if (
+            typeof navigator.share !== "function" ||
+            !navigator.canShare?.({ files })
+          ) {
+            throw new Error("mobile-share-unavailable");
+          }
+
+          await navigator.share({
+            title: "SANYO Vision Board 2027",
+            text: VISION_BOARD_SHARE_CAPTION,
+            files,
+          });
+          setMessage("Da mo Share Sheet de chia se Vision Board.");
+          return;
+        }
+
         const shareUrl = await shareVisionBoardImage(file);
         const facebookUrl = new URL(
           "https://www.facebook.com/sharer/sharer.php",
@@ -251,13 +267,6 @@ export function FullMotionResult({
     }
   }
 
-  const shareLabel =
-    sharePhase === "idle"
-      ? "SHARE LÊN TƯỜNG NHÀ\n2027 ĐẢM BẢO MƯỢT MÀ"
-      : sharePhase === "thanks"
-        ? "CẢM ƠN BẠN ĐÃ LAN TỎA CÙNG SANYO!"
-        : "ĐANG CHUẨN BỊ VISION BOARD...";
-
   return (
     <section className="fm-result" aria-label="Vision Board 2027">
       <TiltCard className="fm-result-board-tilt">
@@ -334,13 +343,7 @@ export function FullMotionResult({
                 2027 ĐẢM BẢO MƯỢT MÀ
               </>
             ) : null}
-            {sharePhase === "thanks"
-              ? "CẢM ƠN BẠN ĐÃ LAN TỎA CÙNG SANYO!"
-              : null}
             {sharePhase === "loading" ? "ĐANG CHUẨN BỊ VISION BOARD..." : null}
-            {sharePhase === "copied"
-              ? "ĐÃ COPY CAPTION CẢM ƠN BẠN ĐÃ LAN TỎA CÙNG SANYO!"
-              : null}
             {sharePhase === "copied-two-lines" ? (
               <>
                 ĐÃ COPY CAPTION

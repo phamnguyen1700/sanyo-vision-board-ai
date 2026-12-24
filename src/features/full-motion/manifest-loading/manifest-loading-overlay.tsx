@@ -30,6 +30,7 @@ export const ManifestLoadingOverlay = forwardRef<ManifestLoadingOverlayHandle, P
     const video = useRef<HTMLVideoElement>(null)
     const [videoUrl, setVideoUrl] = useState(desktopVideoUrl)
     const [muted, setMuted] = useState(false)
+    const [progress, setProgress] = useState(0)
 
     useImperativeHandle(ref, () => ({
       play: async () => {
@@ -78,6 +79,7 @@ export const ManifestLoadingOverlay = forwardRef<ManifestLoadingOverlayHandle, P
       if (visible || !video.current) return
       video.current.pause()
       video.current.currentTime = 0
+      setProgress(0)
     }, [visible])
 
     return (
@@ -102,8 +104,19 @@ export const ManifestLoadingOverlay = forwardRef<ManifestLoadingOverlayHandle, P
                 controls={false}
                 draggable={false}
                 onEnded={onEnded}
+                onLoadedMetadata={event => {
+                  const media = event.currentTarget
+                  setProgress(media.duration > 0 ? (media.currentTime / media.duration) * 100 : 0)
+                }}
+                onTimeUpdate={event => {
+                  const media = event.currentTarget
+                  setProgress(media.duration > 0 ? (media.currentTime / media.duration) * 100 : 0)
+                }}
                 onContextMenu={event => event.preventDefault()}
               />
+              <div className="fm-manifest-loading-progress" aria-hidden="true">
+                <span style={{ width: `${progress}%` }} />
+              </div>
               <button
                 type="button"
                 className="fm-manifest-loading-mute"

@@ -4111,6 +4111,23 @@ body:has(.fm-page) {
   position: relative;
   line-height: 0;
 }
+.fm-manifest-loading-progress {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  border-top: 1px solid rgb(255 255 255 / 42%);
+  pointer-events: none;
+}
+.fm-manifest-loading-progress span {
+  display: block;
+  width: 0;
+  height: 1px;
+  background: #fff;
+  transition: width 120ms linear;
+}
 .fm-manifest-loading-message {
   margin: 14px 16px 0;
   color: #fff;
@@ -4789,7 +4806,7 @@ body:has(.fm-page) {
 
   .fm-screen#top .fm-board-wrap {
     width: 100%;
-    margin-top: 0;
+    margin-top: 100px;
   }
 
   .fm-screen#top .fm-corkboard {
