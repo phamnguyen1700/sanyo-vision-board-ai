@@ -10,7 +10,7 @@ export async function onRequest({ params, request, env }: ShareFunctionContext) 
     return new Response('Not found', { status: 404 })
   }
 
-  const apiBaseUrl = (env?.SHARE_API_BASE_URL || 'https://api.sanyomatnifest.com').replace(/\/$/, '')
+  const apiBaseUrl = (env?.NEXT_PUBLIC_API_BASE_URL || 'https://api.sanyomatnifest.com').replace(/\/$/, '')
   const upstream = await fetch(`${apiBaseUrl}/share/vision-board/${shareId}`, {
     headers: {
       Accept: request.headers.get('Accept') || 'text/html',
