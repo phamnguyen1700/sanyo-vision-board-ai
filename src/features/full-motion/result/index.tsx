@@ -171,7 +171,14 @@ export function FullMotionResult({
         );
         facebookUrl.searchParams.set("u", shareUrl);
         facebookUrl.searchParams.set("quote", VISION_BOARD_SHARE_CAPTION);
-        window.open(facebookUrl.toString(), "_blank", "noopener,noreferrer");
+        const facebookWindow = window.open(
+          facebookUrl.toString(),
+          "_blank",
+          "noopener,noreferrer",
+        );
+        if (!facebookWindow) {
+          window.location.assign(facebookUrl.toString());
+        }
         setMessage("Đã tạo ảnh Vision Board và mở Facebook.");
       } else {
         const objectUrl = URL.createObjectURL(file);

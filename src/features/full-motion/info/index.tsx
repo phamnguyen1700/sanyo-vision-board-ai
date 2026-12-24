@@ -136,15 +136,15 @@ export function FullMotionInfo({ active = false, identity, onChange, onNext, onB
               <div className="fm-info-slide fm-info-slide--policy">
                 <FullMotionInfoPolicySelect identity={identity} onChange={onChange} />
                 <div className="fm-info-mobile-controls">
-                  <CommonButton type="button" variant="outline" onClick={() => showSlide(0)}>← Quay lại</CommonButton>
-                  <CommonButton type="submit">Bắt đầu →</CommonButton>
+                  <CommonButton type="button" variant="outline" onClick={() => showSlide(0)}>Quay lại</CommonButton>
+                  <CommonButton type="submit">Bắt đầu</CommonButton>
                 </div>
               </div>
             </div>
             {slide === 0 && (
               <div className="fm-info-mobile-controls">
-                <CommonButton type="button" variant="outline" onClick={onBack}>← Quay lại</CommonButton>
-                <CommonButton type="submit">Tiếp tục →</CommonButton>
+                <CommonButton type="button" variant="outline" onClick={onBack}>Quay lại</CommonButton>
+                <CommonButton type="submit">Tiếp tục</CommonButton>
               </div>
             )}
           </form>

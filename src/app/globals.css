@@ -5334,6 +5334,15 @@ body:has(.fm-page) {
     scroll-snap-align: center;
     scroll-snap-stop: always;
   }
+  .fm-screen#your-vibe .fm-vibe-note {
+    padding: 34px 36px;
+  }
+  .fm-screen#your-vibe .fm-q1-vibe-grid .fm-vibe .fm-vibe-note small {
+    width: 230px;
+  }
+  .fm-screen#your-vibe .fm-vibe-note-art text {
+    font-size: 48px;
+  }
   .fm-screen#your-vibe .fm-q1-actions {
     flex-wrap: wrap;
     padding-inline: 20px;
