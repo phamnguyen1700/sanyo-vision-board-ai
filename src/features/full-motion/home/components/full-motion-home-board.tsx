@@ -195,7 +195,7 @@ export function FullMotionHomeBoard({ motionPhase }: { motionPhase: HomeBoardMot
                     src="/home/assets/mui-ten.png"
                     alt=""
                   />
-                  <a className="fm-board-cluster__asset fm-board-cluster__asset--callout-button" href="#info">
+                  <a className="fm-board-cluster__asset fm-board-cluster__asset--callout-button fm-home-motion-pulse" href="#info">
                     <img src="/home/assets/button-manifest.png" alt="Mát-Nifest với SANYO nha!" />
                   </a>
                 </div>

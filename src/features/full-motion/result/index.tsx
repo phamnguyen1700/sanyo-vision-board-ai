@@ -36,11 +36,38 @@ const vibeVisionBoards: Record<string, string> = {
 
 const defaultZaloOaUrl = "https://zalo.me/3279990221060310550";
 const SHARE_THANKS_DELAY_MS = 1500;
+const VISION_BOARD_SHARE_CAPTION =
+  "Th\u1ee7 t\u1ee5c kh\u00f4ng th\u1ec3 b\u1ecf qua m\u1ed7i khi chu\u1ea9n b\u1ecb b\u01b0\u1edbc qua n\u0103m m\u1edbi:\n\n" +
+  "L\u00e0m vision board g\u1eedi t\u00edn hi\u1ec7u cho v\u0169 tr\u1ee5, mong t\u01b0\u01a1ng lai s\u1eafp t\u1edbi l\u00e0m g\u00ec c\u0169ng xu\u00f4i \ud83e\udd70\n\n" +
+  "C\u00f9ng SANYO m\u00e1t-nifest cho n\u0103m m\u1edbi bao cool t\u1ea1i: https://sanyomatnifest.com/\n\n" +
+  "#SANYOVietnam #\u0110i\u1ec1uho\u00e0SANYO #\u0110\u00fangCool\u0110\u00fangCh\u1ea5t #SANYOMatnifest2027";
 
 function wait(milliseconds: number) {
   return new Promise<void>((resolve) =>
     window.setTimeout(resolve, milliseconds),
   );
+}
+
+async function copyText(value: string) {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(value);
+      return true;
+    }
+  } catch {
+    // Fall back to the legacy copy path below.
+  }
+
+  const textarea = document.createElement("textarea");
+  textarea.value = value;
+  textarea.setAttribute("readonly", "");
+  textarea.style.position = "fixed";
+  textarea.style.opacity = "0";
+  document.body.appendChild(textarea);
+  textarea.select();
+  const copied = document.execCommand("copy");
+  textarea.remove();
+  return copied;
 }
 
 export function FullMotionResult({
@@ -120,9 +147,7 @@ export function FullMotionResult({
         const shareCaption =
           "Mình vừa tạo Vision Board 2027 cùng SANYO 🌿\n\n#SANYO #VisionBoard2027";
         setSharePhase("copied-two-lines");
-        await navigator.clipboard
-          ?.writeText(shareCaption)
-          .catch(() => undefined);
+        await copyText(VISION_BOARD_SHARE_CAPTION);
         await wait(SHARE_THANKS_DELAY_MS);
         setSharePhase("loading");
       }
@@ -139,13 +164,13 @@ export function FullMotionResult({
       if (action === "share") {
         const caption =
           "Mình vừa tạo Vision Board 2027 cùng SANYO 🌿\n\n#SANYO #VisionBoard2027";
-        await navigator.clipboard?.writeText(caption).catch(() => undefined);
-        const imageUrl = await shareVisionBoardImage(file);
+        await copyText(VISION_BOARD_SHARE_CAPTION);
+        const shareUrl = await shareVisionBoardImage(file);
         const facebookUrl = new URL(
           "https://www.facebook.com/sharer/sharer.php",
         );
-        facebookUrl.searchParams.set("u", imageUrl);
-        facebookUrl.searchParams.set("quote", caption);
+        facebookUrl.searchParams.set("u", shareUrl);
+        facebookUrl.searchParams.set("quote", VISION_BOARD_SHARE_CAPTION);
         window.open(facebookUrl.toString(), "_blank", "noopener,noreferrer");
         setMessage("Đã tạo ảnh Vision Board và mở Facebook.");
       } else {
@@ -257,7 +282,7 @@ export function FullMotionResult({
               className="fm-result-answer-banner--q5"
             />
             <PlayerName name={playerName} />
-            <ResultNote vibe={vibe} seed={quoteSeed} />
+            <ResultNote vibe={vibe} seed={quoteSeed} playerName={playerName} />
           </div>
         </ZoomCard>
       </TiltCard>

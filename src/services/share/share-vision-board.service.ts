@@ -1,6 +1,7 @@
 import { endpoints } from '@/config/endpoints.config'
 import { apiClient } from '@/lib/api/client'
 import type { VisionBoardPresignResponse } from '@/types/share.types'
+import { env } from '@/config/env.config'
 
 export async function shareVisionBoardImage(file: File): Promise<string> {
   const presignResponse = await apiClient.post<VisionBoardPresignResponse>(
@@ -19,5 +20,5 @@ export async function shareVisionBoardImage(file: File): Promise<string> {
     throw new Error(`Vision Board upload failed (${uploadResponse.status})`)
   }
 
-  return presign.publicUrl
+  return `${env.shareBaseUrl}/${presign.shareId}`
 }

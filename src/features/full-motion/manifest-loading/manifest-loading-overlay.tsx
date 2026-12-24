@@ -8,6 +8,7 @@ import {
   useState,
 } from 'react'
 import { gsap } from 'gsap'
+import { Volume2, VolumeX } from 'lucide-react'
 
 export type ManifestLoadingOverlayHandle = {
   play: () => Promise<void>
@@ -28,6 +29,7 @@ export const ManifestLoadingOverlay = forwardRef<ManifestLoadingOverlayHandle, P
     const overlay = useRef<HTMLDivElement>(null)
     const video = useRef<HTMLVideoElement>(null)
     const [videoUrl, setVideoUrl] = useState(desktopVideoUrl)
+    const [muted, setMuted] = useState(false)
 
     useImperativeHandle(ref, () => ({
       play: async () => {
@@ -87,19 +89,39 @@ export const ManifestLoadingOverlay = forwardRef<ManifestLoadingOverlayHandle, P
         onWheel={event => event.preventDefault()}
       >
         {videoUrl && (
-          <video
-            ref={video}
-            className="fm-manifest-loading-video fm-manifest-loading-video--main"
-            src={videoUrl}
-            playsInline
-            preload="auto"
-            disablePictureInPicture
-            disableRemotePlayback
-            controls={false}
-            draggable={false}
-            onEnded={onEnded}
-            onContextMenu={event => event.preventDefault()}
-          />
+          <div className="fm-manifest-loading-media">
+            <div className="fm-manifest-loading-video-shell">
+              <video
+                ref={video}
+                className="fm-manifest-loading-video fm-manifest-loading-video--main"
+                src={videoUrl}
+                playsInline
+                preload="auto"
+                disablePictureInPicture
+                disableRemotePlayback
+                controls={false}
+                draggable={false}
+                onEnded={onEnded}
+                onContextMenu={event => event.preventDefault()}
+              />
+              <button
+                type="button"
+                className="fm-manifest-loading-mute"
+                aria-label={muted ? 'Bật tiếng' : 'Tắt tiếng'}
+                aria-pressed={muted}
+                onClick={() => {
+                  const nextMuted = !muted
+                  setMuted(nextMuted)
+                  if (video.current) video.current.muted = nextMuted
+                }}
+              >
+                {muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
+              </button>
+            </div>
+            <p className="fm-manifest-loading-message">
+              SANYO đang chuẩn bị vision board cho bạn đây, chờ tui xíu nhen!
+            </p>
+          </div>
         )}
       </div>
     )

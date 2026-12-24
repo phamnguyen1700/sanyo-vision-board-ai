@@ -35,7 +35,7 @@ export function FullMotionReviewQuestion1({ item, slotIndex = 0 }: { item?: Vibe
                         strokeLinecap="round"
                         paintOrder="stroke fill"
                         fontFamily="1FTV VIP DK Cool Crayon, cursive"
-                        fontSize="23"
+                        fontSize="29"
                         fontWeight="700"
                       >
                         {item.note}

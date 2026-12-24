@@ -40,15 +40,8 @@ function ButtonContent({
   loadingText,
 }: ButtonContentProps) {
   const loadingLabel = loadingText ?? (typeof children === "string" ? children : "Đang xử lý...")
-  const iconElement = icon ? (
-    <span className="common-button-icon" aria-hidden="true">
-      {icon}
-    </span>
-  ) : null
-
   return (
     <span className="common-button-face">
-      {iconPosition === "start" && iconElement}
       <span className="common-button-copy">
         <span className="common-button-title">
           {loading
@@ -68,7 +61,6 @@ function ButtonContent({
           <span className="common-button-description">{description}</span>
         ) : null}
       </span>
-      {iconPosition === "end" && iconElement}
     </span>
   )
 }

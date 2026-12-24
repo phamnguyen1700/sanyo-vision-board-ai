@@ -42,7 +42,7 @@ export function FullMotion() {
     const resize = () => {
       const width = page.clientWidth
       const height = page.clientHeight
-      const framePadding = width <= 720 ? 32 : 0
+      const framePadding = 0
       const headerHeight = Math.min(90, Math.max(56, width / 16))
       const availableWidth = Math.max(0, width - framePadding)
       const availableHeight = Math.max(0, height - headerHeight - framePadding)

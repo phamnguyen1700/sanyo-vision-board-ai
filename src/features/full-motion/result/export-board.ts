@@ -113,6 +113,35 @@ export async function exportBoard(
     ctx.restore()
     URL.revokeObjectURL(svgUrl)
   }
+  for (const quote of board.querySelectorAll<HTMLElement>('.fm-result-quote')) {
+    const rect = quote.getBoundingClientRect()
+    let rotation = 0
+    let scaleX = 1
+    let scaleY = 1
+    for (let node: HTMLElement | null = quote; node && node !== board; node = node.parentElement) {
+      const transform = getComputedStyle(node).transform
+      if (transform === 'none') continue
+      const matrix = new DOMMatrix(transform)
+      rotation += Math.atan2(matrix.b, matrix.a)
+      scaleX *= Math.hypot(matrix.a, matrix.b)
+      scaleY *= Math.hypot(matrix.c, matrix.d)
+    }
+    const svg = quote.querySelector('svg')
+    if (!svg) continue
+    const serialized = new XMLSerializer().serializeToString(svg)
+    const svgUrl = URL.createObjectURL(new Blob([serialized], { type: 'image/svg+xml' }))
+    const svgImage = new Image()
+    svgImage.src = svgUrl
+    await svgImage.decode()
+    const width = quote.offsetWidth * scaleX
+    const height = quote.offsetHeight * scaleY
+    ctx.save()
+    ctx.translate((rect.left + rect.width / 2 - box.left) / scale, (rect.top + rect.height / 2 - box.top) / scale)
+    ctx.rotate(rotation)
+    ctx.drawImage(svgImage, -width / 2, -height / 2, width, height)
+    ctx.restore()
+    URL.revokeObjectURL(svgUrl)
+  }
   const playerName = board.querySelector<HTMLElement>('.fm-result-player-name')
   if (playerName) {
     const rect = playerName.getBoundingClientRect()

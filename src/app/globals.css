@@ -590,7 +590,7 @@
   max-width: 720px;
 }
 .question-heading h2 {
-  font-family: var(--hand);
+  font-family: 'SVN Univers', sans-serif;
   margin: 12px 0;
   font-size: clamp(28px, 4vw, 50px);
   line-height: 1.04;
@@ -3963,7 +3963,9 @@ button:disabled {
 }
 .fm-viewport {
   position: absolute;
-  inset: var(--fm-header-height) 0 0;
+  /* The header is transparent and overlays the artwork. Let the page content
+     continue behind it so the upper text remains visible through the header. */
+  inset: 0;
   width: 100%;
   min-width: 0;
   overflow: hidden;
@@ -4099,23 +4101,87 @@ body:has(.fm-page) {
 .fm-manifest-loading-video--main {
   object-fit: contain;
 }
+.fm-manifest-loading-media {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 100%;
+}
+.fm-manifest-loading-video-shell {
+  position: relative;
+  line-height: 0;
+}
+.fm-manifest-loading-message {
+  margin: 14px 16px 0;
+  color: #fff;
+  font-family: var(--font-body);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+}
+.fm-manifest-loading-mute {
+  display: inline-flex;
+  position: absolute;
+  z-index: 2;
+  right: 12px;
+  bottom: 48px;
+  width: 46px;
+  height: 46px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgb(255 255 255 / 65%);
+  border-radius: 999px;
+  background: rgb(0 0 0 / 50%);
+  color: #fff;
+  cursor: pointer;
+}
+.fm-manifest-loading-mute svg {
+  width: 24px;
+  height: 24px;
+}
 @media (min-width: 721px) {
   .fm-manifest-loading-overlay {
     padding: 0;
   }
   .fm-manifest-loading-video {
-    width: min(66.6667vw, 1000px);
-    height: min(66.6667dvh, 720px);
+    width: min(80vw, 1200px);
+    height: min(80dvh, 864px);
     max-width: 100%;
     max-height: 100%;
   }
 }
+
+.fm-share-page {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: #fffdf7;
+}
+
+.fm-share-page__image {
+  display: block;
+  width: min(100%, 900px);
+  height: auto;
+}
 @media (max-width: 720px) {
+  .fm-manifest-loading-message {
+    margin-top: 8px;
+    font-size: 15px;
+    line-height: 1.2;
+  }
+  .fm-manifest-loading-mute {
+    right: 8px;
+    bottom: 16px;
+    width: 38px;
+    height: 38px;
+  }
   .fm-manifest-loading-video {
-    height: min(76dvh, 720px);
+    height: min(86dvh, 800px);
     width: auto;
-    max-width: 86vw;
-    max-height: 76dvh;
+    max-width: 94vw;
+    max-height: 86dvh;
   }
 }
 .fm-logo img {
@@ -4387,14 +4453,14 @@ body:has(.fm-page) {
 .fm-board-cluster__asset--callout-arrow {
   top: 0;
   left: calc(52% + 160px);
-  width: 18%;
+  width: 22%;
   z-index: 2;
 }
 .fm-board-cluster__asset--callout-button {
   pointer-events: auto;
   top: calc(38% + 20px);
   left: 150px;
-  width: 100%;
+  width: 80%;
   z-index: 3;
   transition: scale 180ms ease;
 }
@@ -4647,6 +4713,8 @@ body:has(.fm-page) {
 @media (max-width: 720px) {
   .fm-screen#top {
     place-items: start center;
+    padding-left: 0;
+    padding-right: 0;
   }
 
   .fm-screen#top .fm-grid {
@@ -4677,7 +4745,7 @@ body:has(.fm-page) {
   }
 
   .fm-screen#top .fm-hero-copy {
-    width: min(1360px, calc((100vw - 32px) / var(--fm-scale)));
+    width: min(1360px, calc(100vw / var(--fm-scale)));
     transform: none;
     zoom: 1;
   }
@@ -5225,9 +5293,9 @@ body:has(.fm-page) {
   .fm-screen#your-vibe .fm-grid {
     top: 0;
     width: 720px;
-    height: calc((100dvh - var(--fm-header-height) - 32px) / ((100vw - 32px) / 720px));
+    height: calc((100dvh - var(--fm-header-height)) / (100vw / 720px));
     grid-template: minmax(0, 1fr) / 720px;
-    transform: scale(calc((100vw - 32px) / 720px));
+    transform: scale(calc(100vw / 720px));
     transform-origin: center;
   }
   .fm-screen#your-vibe .fm-q1-section {
@@ -5282,7 +5350,7 @@ body:has(.fm-page) {
 
 @media (max-width: 720px) {
   .fm-screen#info .fm-grid {
-    --fm-info-mobile-scale: calc((100vw - 32px) / 720px);
+    --fm-info-mobile-scale: calc(100vw / 720px);
     top: -20px;
     width: 720px;
     height: calc(
@@ -5391,16 +5459,21 @@ body:has(.fm-page) {
   }
   .fm-screen#info .fm-info-mobile-controls {
     display: flex;
+    flex-direction: column-reverse;
+    align-items: center;
     justify-content: center;
     gap: 20px;
   }
   .fm-screen#info .fm-info-mobile-controls > button {
-    font-size: 18px;
+    font-size: 30px;
+  }
+  .fm-screen#info .fm-info-slide--policy .fm-info-mobile-controls > button:first-child {
+    display: none;
   }
   .fm-screen#info .fm-info-mobile-controls .common-button-face {
-    min-width: 110px;
-    min-height: 39px;
-    padding: 9px 12px;
+    min-width: 184px;
+    min-height: 65px;
+    padding: 15px 20px;
   }
   .fm-screen#info .fm-info-slide-indicator {
     font-size: 20px;
@@ -9766,15 +9839,15 @@ body:has(.cms-theme.dark) {
 .fm-review-q1 .fm-vibe-note {
   right: 25px;
   left: auto;
-  padding: 12px 14px;
-  min-height: 30px;
+  padding: 16px 18px;
+  min-height: 40px;
   transform: translate(calc(18px + var(--vibe-note-x)), 50%)
     rotate(var(--vibe-note-rotation));
 }
 .fm-review-q1 .fm-vibe .fm-vibe-note small {
   position: relative;
   left: calc(50% + 5px);
-  width: clamp(95px, 14cqw, 155px);
+  width: clamp(120px, 17cqw, 190px);
   font-size: clamp(10px, 1.1cqw, 13px);
   text-align: center;
   transform: translateX(-50%);
@@ -9792,6 +9865,20 @@ body:has(.cms-theme.dark) {
   stroke-linejoin: round;
   stroke-linecap: round;
   paint-order: stroke fill;
+  font-size: 45px !important;
+}
+@media (min-width: 721px) {
+  .fm-review-q1 .fm-vibe-note-art text {
+    font-size: 45px !important;
+  }
+  .fm-review-q1 .fm-vibe-note {
+    transform: translate(calc(18px + var(--vibe-note-x)), 50%)
+      rotate(var(--vibe-note-rotation)) scale(0.667);
+    transform-origin: center;
+  }
+  .fm-review-q1 .fm-vibe-tape {
+    transform: translate(calc(-50% + 20px), -50%) scaleX(1.25);
+  }
 }
 .fm-review-q2-position {
   position: absolute;
@@ -10167,7 +10254,8 @@ body:has(.cms-theme.dark) {
 
 @media (min-width: 721px) {
   .fm-screen#result .fm-result {
-    transform: translateY(-100px);
+    transform: translateY(-25px) scale(1.13);
+    transform-origin: center top;
   }
 }
 .fm-result-actions {
@@ -10279,8 +10367,18 @@ button.fm-image-state {
   overflow-wrap: anywhere;
 }
 @media (min-width: 721px) {
+  .fm-question-scroll-track .fm-question-step-viewport {
+    transform: translateY(-25px) scale(0.9);
+    transform-origin: center top;
+  }
+
+  .fm-screen#review .fm-review-frame {
+    transform: translateY(-25px) scale(0.9);
+  }
+
   .fm-screen#top .fm-hero-copy {
     --fm-home-text-scale: calc(var(--fm-scale) * 0.9);
+    transform: scale(0.9);
   }
   .fm-screen#top .fm-home-badges {
     margin-bottom: 5px;
@@ -10289,16 +10387,34 @@ button.fm-image-state {
     margin-top: 14px;
   }
   .fm-screen#top .fm-home-stack {
-    gap: 35px;
+    gap: 15px;
   }
   .fm-screen#top .fm-board-wrap {
-    margin-top: 20px;
+    margin-top: 0;
   }
   .fm-screen#top .fm-grid,
   .fm-screen#review .fm-grid,
   .fm-screen#your-vibe .fm-grid,
   .fm-question-scroll-track .fm-grid {
     top: 0;
+  }
+
+  /* Keep the Home composition in the same visual position after the
+     transparent header starts overlaying the canvas. */
+  .fm-screen#top .fm-grid {
+    padding-top: calc(var(--fm-header-height) / 2);
+    box-sizing: border-box;
+  }
+
+  /* Desktop composition: enlarge the main journey screens by two steps.
+     Keep the result screen at its existing scale and leave mobile rules
+     untouched below. */
+  .fm-screen#top .fm-grid,
+  .fm-screen#info .fm-grid,
+  .fm-screen#your-vibe .fm-grid,
+  .fm-question-scroll-track .fm-grid,
+  .fm-screen#review .fm-grid {
+    --fm-scale: 1.13;
   }
 }
 @media (max-width: 720px) {
@@ -10308,13 +10424,13 @@ button.fm-image-state {
   .fm-question-scroll-track {
     width: 100%;
     min-width: 0;
-    padding: 16px;
+    padding: 8px 16px;
     box-sizing: border-box;
     align-self: stretch;
   }
 
   .fm-screen#review .fm-grid {
-    --fm-review-mobile-scale: calc((100vw - 32px) / 720px);
+    --fm-review-mobile-scale: calc(100vw / 720px);
     top: 0;
     width: 720px;
     height: calc(
@@ -10325,7 +10441,7 @@ button.fm-image-state {
     transform-origin: center;
   }
   .fm-screen#review .fm-review-frame {
-    width: calc(720px - 48px);
+    width: 720px;
     height: calc(
       (100dvh - var(--fm-header-height) - 24px) / var(--fm-review-mobile-scale) - 48px
     );
@@ -10427,7 +10543,7 @@ button.fm-image-state {
 
 @media (max-width: 720px) {
   .fm-question-scroll-track .fm-grid {
-    --fm-question-mobile-scale: calc((100vw - 32px) / 720px);
+    --fm-question-mobile-scale: calc(100vw / 720px);
     top: 0;
     width: 720px;
     height: calc(
@@ -10554,6 +10670,78 @@ button.fm-image-state {
     min-width: 110px;
     min-height: 39px;
     padding: 9px 12px;
+  }
+}
+
+/* Mobile action-button standard for the full-motion journey. Keep this
+   override last so screen-specific rules cannot shrink the buttons again. */
+@media (max-width: 720px) {
+  .fm-screen#info .fm-info-mobile-controls,
+  .fm-screen#your-vibe .fm-q1-actions,
+  .fm-screen#review .fm-review-actions,
+  .fm-question-scroll-track .fm-question-step-actions {
+    flex-direction: column-reverse;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .fm-screen#info .fm-info-mobile-controls > button,
+  .fm-screen#your-vibe .fm-q1-actions > button,
+  .fm-screen#review .fm-review-actions > button,
+  .fm-question-scroll-track .fm-question-step-actions > button {
+    font-size: 30px !important;
+  }
+
+  .fm-screen#info .fm-info-mobile-controls .common-button-face,
+  .fm-screen#your-vibe .fm-q1-actions .common-button-face,
+  .fm-screen#review .fm-review-actions .common-button-face,
+  .fm-question-scroll-track .fm-question-step-actions .common-button-face {
+    min-width: 184px;
+    min-height: 65px;
+    padding: 15px 20px;
+  }
+
+  .fm-question-step-actions .common-button-face {
+    min-width: 184px !important;
+    min-height: 65px !important;
+    padding: 15px 20px !important;
+  }
+
+  .fm-screen#info .fm-info-mobile-controls > button,
+  .fm-screen#your-vibe .fm-q1-actions > button,
+  .fm-screen#review .fm-review-actions > button,
+  .fm-question-step-actions > button,
+  .fm-screen#info .fm-info-mobile-controls .common-button-title,
+  .fm-screen#your-vibe .fm-q1-actions .common-button-title,
+  .fm-screen#review .fm-review-actions .common-button-title,
+  .fm-question-step-actions .common-button-title {
+    font-size: 30px !important;
+  }
+}
+
+/* Review has a denser mobile composition, so keep its compact two-button
+   layout instead of the shared large mobile action-button standard. */
+@media (max-width: 720px) {
+  .fm-screen#review .fm-review-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .fm-screen#review .fm-review-actions > button,
+  .fm-screen#review .fm-review-actions .common-button-title {
+    font-size: 18px !important;
+  }
+
+  .fm-screen#review .fm-review-actions .common-button-face {
+    min-width: 110px !important;
+    min-height: 39px !important;
+    padding: 9px 12px !important;
+  }
+
+  .fm-screen#review .fm-review-text-position {
+    transform: translateY(-20px);
   }
 }
 .fm-grid > .fm-footer {
@@ -10686,7 +10874,7 @@ button.fm-image-state {
   left: calc(48% - 40px);
   width: 28%;
   color: #fff;
-  font-family: var(--hand);
+  font-family: 'SVN Univers', sans-serif;
   font-size: clamp(12px, 1.5cqw, 22px);
   font-weight: 700;
   line-height: 1.2;
@@ -10695,7 +10883,7 @@ button.fm-image-state {
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
-.fm-result-quote img {
+.fm-result-quote-art {
   display: block;
   width: 100%;
   height: auto;
@@ -11142,6 +11330,12 @@ body figcaption {
 }
 .fm-result-board .fm-result-player-name { z-index:4; top:calc(50% - 120px); left:50%; width:20%; padding:1% 2%; font-size:clamp(9px, 1.5cqw, 20px); transform:translate(-50%, -50%) rotate(-2deg); }
 .fm-result-board .fm-result-quote { z-index:4; top:calc(76% - 10px); left:calc(18.5% - 10px); width:calc(17% + 5px); font-size:clamp(9px, 1.7cqw, 22px); line-height:1.15; }
+
+@media (min-width: 721px) {
+  .fm-result-board .fm-result-quote {
+    transform: translate(-50%, calc(-50% + 20px));
+  }
+}
 
 /* The Vibe carousel remains swipeable; navigation arrow controls stay hidden. */
 .fm-vibe-carousel-button {
