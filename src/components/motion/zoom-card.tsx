@@ -8,12 +8,13 @@ type ZoomCardProps = {
   className?: string
   scale?: number
   compose?: (root: HTMLElement) => Promise<string>
+  disableMobile?: boolean
 }
 
 type Pan = { x: number; y: number }
 type FrameSize = { width: number }
 
-export function ZoomCard({ children, className = '', scale = 1.8, compose }: ZoomCardProps) {
+export function ZoomCard({ children, className = '', scale = 1.8, compose, disableMobile = false }: ZoomCardProps) {
   const [open, setOpen] = useState(false)
   const [composing, setComposing] = useState(false)
   const [imageUrl, setImageUrl] = useState<string | null>(null)
@@ -22,7 +23,7 @@ export function ZoomCard({ children, className = '', scale = 1.8, compose }: Zoo
   const drag = useRef<{ pointerId: number; startX: number; startY: number; pan: Pan } | null>(null)
 
   async function openOnMobile(event: MouseEvent<HTMLDivElement>) {
-    if (!window.matchMedia('(max-width: 720px)').matches || composing) return
+    if (disableMobile || !window.matchMedia('(max-width: 720px)').matches || composing) return
     const root = event.currentTarget
     const rect = root.getBoundingClientRect()
     setComposing(true)

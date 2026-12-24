@@ -261,7 +261,11 @@ export function FullMotionResult({
   return (
     <section className="fm-result" aria-label="Vision Board 2027">
       <TiltCard className="fm-result-board-tilt">
-        <ZoomCard className="fm-result-board-zoom" compose={composeResultBoard}>
+        <ZoomCard
+          className="fm-result-board-zoom"
+          compose={composeResultBoard}
+          disableMobile
+        >
           <div className="fm-result-board" ref={board}>
             <img
               className="fm-result-board-image"
