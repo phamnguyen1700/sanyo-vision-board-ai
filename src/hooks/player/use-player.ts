@@ -52,6 +52,7 @@ export function usePlayerResult(playerId?: string) {
     queryFn: ({ signal }) => playerService.get(playerId!, signal),
     enabled: Boolean(playerId),
     refetchInterval: (query) => {
+      if (query.state.data?.status === 'completed') return false
       const images = query.state.data?.images ?? []
       return images.length < 5 || images.some((image) => image.status === 'processing' || image.status === 'queued')
         ? 10000

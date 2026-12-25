@@ -81,7 +81,7 @@ export function useManifest(session: Session, ordered: Question[], demo: boolean
     const image = player?.images.find(item => item.questionCode === code)
     const queueItem = queue.data?.find(item => item.questionCode === code)
     const vibe = question.answers.find(a => a.value === session.answers.vibe)?.imageUrl
-      const isPending = !preview && (submit.isPending || finalize.isPending || restored.isFetching ||
+    const isPending = !preview && (submit.isPending || finalize.isPending ||
       image?.status === 'queued' || image?.status === 'processing' ||
       queueItem?.status === 'queued' || queueItem?.status === 'processing')
     return {
