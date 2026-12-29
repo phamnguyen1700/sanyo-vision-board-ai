@@ -11934,6 +11934,14 @@ body figcaption {
 }
 
 @media (max-width: 720px) {
+  /* The result collage is already flattened into one image before the user
+     interacts with it. Avoid keeping a 3D compositing layer on iOS Safari. */
+  .fm-screen#result .fm-result-board-tilt {
+    transform: none;
+    transform-style: flat;
+    will-change: auto;
+  }
+
   body.zoom-card-open {
     overflow: hidden;
   }

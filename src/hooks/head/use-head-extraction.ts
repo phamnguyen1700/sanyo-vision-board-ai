@@ -5,6 +5,10 @@ import { headExtractionService } from '@/services/head-extraction.service'
 import type { HeadJobStatus, HeadJobItemStatusResponse } from '@/types/head-extraction.types'
 
 const POLL_INTERVAL_MS = 2500
+const EMPTY_STICKER_URL =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='
+
+const TERMINAL_ITEM_STATUSES = new Set(['completed', 'failed', 'expired'])
 
 export function useHeadExtraction() {
   const [files, setFiles] = useState<File[]>([])
@@ -15,10 +19,14 @@ export function useHeadExtraction() {
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const resultUrlsRef = useRef<string[]>([])
+  const fetchedIndexesRef = useRef(new Set<number>())
 
   const revokeResults = useCallback(() => {
-    resultUrlsRef.current.forEach(url => URL.revokeObjectURL(url))
+    resultUrlsRef.current.forEach(url => {
+      if (url.startsWith('blob:')) URL.revokeObjectURL(url)
+    })
     resultUrlsRef.current = []
+    fetchedIndexesRef.current.clear()
     setResultUrls([])
   }, [])
 
@@ -74,15 +82,43 @@ export function useHeadExtraction() {
         setStatus(response.status)
         setItems(response.items ?? [])
         if (response.error) setError(response.error)
-        if (response.status === 'completed') {
-          const blobs = await Promise.all([0, 1, 2].map(index => headExtractionService.getResult(jobId, index)))
-          if (cancelled) return
-          const urls = blobs.map(blob => URL.createObjectURL(blob))
-          resultUrlsRef.current = urls
-          setResultUrls(urls)
-          return
+        const nextUrls = resultUrlsRef.current.slice()
+        const responseItems = response.items ?? []
+        const itemByIndex = new Map(responseItems.map(item => [item.index, item]))
+        const completedIndexes = responseItems
+          .filter(item => item.status === 'completed' && !fetchedIndexesRef.current.has(item.index))
+          .map(item => item.index)
+
+        await Promise.all(completedIndexes.map(async index => {
+          try {
+            const blob = await headExtractionService.getResult(jobId, index)
+            nextUrls[index] = URL.createObjectURL(blob)
+          } catch {
+            nextUrls[index] = EMPTY_STICKER_URL
+          } finally {
+            fetchedIndexesRef.current.add(index)
+          }
+        }))
+
+        for (let index = 0; index < 3; index += 1) {
+          const item = itemByIndex.get(index)
+          if (item && (item.status === 'failed' || item.status === 'expired')) {
+            nextUrls[index] = EMPTY_STICKER_URL
+          }
+          if (!item && (response.status === 'failed' || response.status === 'expired')) {
+            nextUrls[index] = EMPTY_STICKER_URL
+          }
         }
-        if (response.status === 'failed' || response.status === 'expired') return
+
+        if (cancelled) return
+        resultUrlsRef.current = nextUrls
+        setResultUrls(nextUrls)
+
+        const allItemsTerminal = [0, 1, 2].every(index => {
+          const item = itemByIndex.get(index)
+          return item ? TERMINAL_ITEM_STATUSES.has(item.status) : response.status === 'failed' || response.status === 'expired'
+        })
+        if (allItemsTerminal && nextUrls.filter(Boolean).length === 3) return
       } catch (cause) {
         if (!cancelled) {
           setStatus('failed')
@@ -102,7 +138,13 @@ export function useHeadExtraction() {
 
   useEffect(() => () => revokeResults(), [revokeResults])
 
-  const completed = resultUrls.length === 3 && items.length === 3 && items.every(item => item.status === 'completed')
+  const completed =
+    resultUrls.length === 3 &&
+    resultUrls.every(Boolean) &&
+    [0, 1, 2].every(index => {
+      const item = items.find(value => value.index === index)
+      return item ? TERMINAL_ITEM_STATUSES.has(item.status) : false
+    })
 
   return {
     files,

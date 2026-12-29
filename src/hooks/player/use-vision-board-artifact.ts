@@ -41,10 +41,13 @@ export function useVisionBoardArtifact({
     let cancelled = false
 
     async function run() {
-      if (existing?.status === 'uploaded' && existing.imageUrl && existing.shareId) {
+      // The composite is the source of truth after a reload. Head extraction
+      // blobs live only in memory, so never wait for them again when the API
+      // already returned the persisted board URL.
+      if (existing?.imageUrl) {
         setStatus('ready')
         setImageUrl(existing.imageUrl)
-        setShareId(existing.shareId)
+        setShareId(existing.shareId || null)
         setFile(null)
         setError(null)
         return
@@ -116,7 +119,8 @@ export function useVisionBoardArtifact({
     shareId,
     file,
     error,
-    isReady: status === 'ready' && Boolean(imageUrl),
+    imageReady: status === 'ready' && Boolean(imageUrl),
+    isReady: status === 'ready' && Boolean(imageUrl) && (!playerId || Boolean(shareId)),
     isBusy: status === 'composing' || status === 'uploading',
     retry,
   }

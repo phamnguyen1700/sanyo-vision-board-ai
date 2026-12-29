@@ -96,10 +96,17 @@ export function FullMotionResult({
     slots.slice(1).some((slot) => slot.loading) ||
     headExtraction.isPending ||
     !headExtraction.isComplete;
+  const headItemsFailed =
+    headExtraction.items.length === 3 &&
+    headExtraction.items.every((item) =>
+      item.status === "failed" || item.status === "expired",
+    );
   const allImagesFailed =
     failed ||
-    headExtraction.status === "failed" ||
-    headExtraction.status === "expired";
+    headItemsFailed;
+  const headStatus = (index: number) =>
+    headExtraction.items.find((item) => item.index === index)?.status ??
+    (headExtraction.isComplete ? "completed" : headExtraction.status);
   const displaySlots = slots.map((slot) => {
     const queueItem = queueByQuestionCode[slot.questionCode];
     return {
@@ -127,6 +134,7 @@ export function FullMotionResult({
     enabled: active && !pending && !failed && !imagesPending,
     compose: composeBoard,
   });
+  const artifactImageReady = artifact.imageReady;
   const artifactBlocked = !artifact.isReady;
   const actionDisabled = saving || pending || imagesPending || artifactBlocked;
 
@@ -311,61 +319,59 @@ export function FullMotionResult({
       <TiltCard className="fm-result-board-tilt">
         <ZoomCard className="fm-result-board-zoom" disableMobile>
           <div
-            className={`fm-result-board${artifact.isReady ? " fm-result-board--composed" : ""}`}
+            className={`fm-result-board${artifactImageReady ? " fm-result-board--composed" : ""}`}
             ref={board}
           >
-            <img
-              className="fm-result-board-image"
-              src={vibeVisionBoards[vibe.id] ?? vibeVisionBoards.creative}
-              alt=""
-            />
-            <HeadImageOverlay
-              className="fm-head-image-overlay--decor-1"
-              decorative
-              src={headExtraction.resultUrls[0] ?? ""}
-              status={
-                headExtraction.isComplete ? "completed" : headExtraction.status
-              }
-            />
-            <HeadImageOverlay
-              className="fm-head-image-overlay--decor-2"
-              decorative
-              src={headExtraction.resultUrls[1] ?? ""}
-              status={
-                headExtraction.isComplete ? "completed" : headExtraction.status
-              }
-            />
-            <HeadImageOverlay
-              className="fm-head-image-overlay--decor-3"
-              decorative
-              src={headExtraction.resultUrls[2] ?? ""}
-              status={
-                headExtraction.isComplete ? "completed" : headExtraction.status
-              }
-            />
-            <FullMotionResultQuestion2 slot={displaySlots[1]} />
-            <AnswerBanner
-              answer={answers[1]}
-              className="fm-result-answer-banner--q2"
-            />
-            <FullMotionResultQuestion3 slot={displaySlots[2]} />
-            <AnswerBanner
-              answer={answers[2]}
-              className="fm-result-answer-banner--q3"
-            />
-            <FullMotionResultQuestion4 slot={displaySlots[3]} />
-            <AnswerBanner
-              answer={answers[3]}
-              className="fm-result-answer-banner--q4"
-            />
-            <FullMotionResultQuestion5 slot={displaySlots[4]} />
-            <AnswerBanner
-              answer={answers[4]}
-              className="fm-result-answer-banner--q5"
-            />
-            <PlayerName name={playerName} />
-            <ResultNote vibe={vibe} seed={quoteSeed} playerName={playerName} />
-            {artifact.isReady && artifact.imageUrl && (
+            {!artifactImageReady && (
+              <>
+                <img
+                  className="fm-result-board-image"
+                  src={vibeVisionBoards[vibe.id] ?? vibeVisionBoards.creative}
+                  alt=""
+                />
+                <HeadImageOverlay
+                  className="fm-head-image-overlay--decor-1"
+                  decorative
+                  src={headExtraction.resultUrls[0] ?? ""}
+                  status={headStatus(0)}
+                />
+                <HeadImageOverlay
+                  className="fm-head-image-overlay--decor-2"
+                  decorative
+                  src={headExtraction.resultUrls[1] ?? ""}
+                  status={headStatus(1)}
+                />
+                <HeadImageOverlay
+                  className="fm-head-image-overlay--decor-3"
+                  decorative
+                  src={headExtraction.resultUrls[2] ?? ""}
+                  status={headStatus(2)}
+                />
+                <FullMotionResultQuestion2 slot={displaySlots[1]} />
+                <AnswerBanner
+                  answer={answers[1]}
+                  className="fm-result-answer-banner--q2"
+                />
+                <FullMotionResultQuestion3 slot={displaySlots[2]} />
+                <AnswerBanner
+                  answer={answers[2]}
+                  className="fm-result-answer-banner--q3"
+                />
+                <FullMotionResultQuestion4 slot={displaySlots[3]} />
+                <AnswerBanner
+                  answer={answers[3]}
+                  className="fm-result-answer-banner--q4"
+                />
+                <FullMotionResultQuestion5 slot={displaySlots[4]} />
+                <AnswerBanner
+                  answer={answers[4]}
+                  className="fm-result-answer-banner--q5"
+                />
+                <PlayerName name={playerName} />
+                <ResultNote vibe={vibe} seed={quoteSeed} playerName={playerName} />
+              </>
+            )}
+            {artifactImageReady && artifact.imageUrl && (
               <img
                 className="fm-result-board-composite"
                 src={artifact.imageUrl}
