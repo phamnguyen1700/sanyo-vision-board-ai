@@ -19,6 +19,8 @@ type Props = {
   error: string;
   headImages: File[];
   onHeadImagesChange: (files: File[]) => void;
+  blocked?: boolean;
+  starting?: boolean;
 };
 
 const identityErrorMessages: Record<string, string> = {
@@ -37,6 +39,8 @@ export function FullMotionInfo({
   error,
   headImages,
   onHeadImagesChange,
+  blocked = false,
+  starting = false,
 }: Props) {
   const carousel = useRef<HTMLDivElement>(null);
   const [slide, setSlide] = useState(0);
@@ -85,6 +89,7 @@ export function FullMotionInfo({
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (blocked) return;
 
     const isMobile = window.matchMedia("(max-width: 720px)").matches;
     if (!isMobile) {
@@ -197,6 +202,8 @@ export function FullMotionInfo({
                   identity={identity}
                   onChange={onChange}
                   onBack={onBack}
+                  blocked={blocked}
+                  starting={starting}
                 />
               </div>
               <div className="fm-info-slide fm-info-slide--image">
@@ -205,7 +212,7 @@ export function FullMotionInfo({
                   onChange={onHeadImagesChange}
                 />
                 <div className="fm-info-slide-controls">
-                  <CommonButton type="submit">Tiếp tục</CommonButton>
+                  <CommonButton type="submit" disabled={blocked}>Tiếp tục</CommonButton>
                 </div>
               </div>
               <div className="fm-info-slide fm-info-slide--policy">
@@ -219,10 +226,17 @@ export function FullMotionInfo({
                     type="button"
                     variant="outline"
                     onClick={() => showSlide(1)}
+                    disabled={blocked}
                   >
                     Quay lại
                   </CommonButton>
-                  <CommonButton type="submit">Bắt đầu</CommonButton>
+                  <CommonButton
+                    type="submit"
+                    loading={starting}
+                    disabled={blocked}
+                  >
+                    Bắt đầu
+                  </CommonButton>
                 </div>
               </div>
             </div>
@@ -235,10 +249,15 @@ export function FullMotionInfo({
             </div>
             {slide === 0 && (
               <div className="fm-info-mobile-controls">
-                <CommonButton type="button" variant="outline" onClick={onBack}>
+                <CommonButton
+                  type="button"
+                  variant="outline"
+                  onClick={onBack}
+                  disabled={blocked}
+                >
                   Quay lại
                 </CommonButton>
-                <CommonButton type="submit">Tiếp tục</CommonButton>
+                <CommonButton type="submit" disabled={blocked}>Tiếp tục</CommonButton>
               </div>
             )}
           </form>

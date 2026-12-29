@@ -7,10 +7,14 @@ export function FullMotionInfoForm({
   identity,
   onChange,
   onBack,
+  blocked = false,
+  starting = false,
 }: {
   identity: Identity;
   onChange: (patch: Partial<Identity>) => void;
   onBack: () => void;
+  blocked?: boolean;
+  starting?: boolean;
 }) {
   return (
     <div className="fm-info-form">
@@ -68,6 +72,7 @@ export function FullMotionInfoForm({
           icon={<ArrowLeft size={16} />}
           iconPosition="start"
           onClick={onBack}
+          disabled={blocked}
         >
           Quay lại
         </CommonButton>
@@ -76,6 +81,8 @@ export function FullMotionInfoForm({
           className="fm-info-submit"
           type="submit"
           icon={<ArrowRight size={16} />}
+          loading={starting}
+          disabled={blocked}
         >
           BẮT ĐẦU
         </CommonButton>

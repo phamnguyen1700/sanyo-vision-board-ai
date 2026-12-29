@@ -64,6 +64,7 @@ export function FullMotionFlow({
   const [error, setError] = useState("");
   const [moving, setMoving] = useState(false);
   const [persistingAnswer, setPersistingAnswer] = useState(false);
+  const [starting, setStarting] = useState(false);
   const [manifestLoadingVisible, setManifestLoadingVisible] = useState(false);
   const headExtraction = useHeadExtraction();
   const updateProfile = useUpdatePlayerProfile();
@@ -100,7 +101,13 @@ export function FullMotionFlow({
   const vibe = data.vibes.find((v) => v.id === answers.vibe);
   const vibeIndex = data.vibes.findIndex((v) => v.id === answers.vibe);
   const blocked =
-    moving || result.pending || createDraft.isPending || updateProfile.isPending || persistingAnswer || headExtraction.isSubmitting;
+    moving ||
+    starting ||
+    result.pending ||
+    createDraft.isPending ||
+    updateProfile.isPending ||
+    persistingAnswer ||
+    headExtraction.isSubmitting;
 
   useEffect(() => {
     const hasUnsavedHeadFiles = page === 1 && headExtraction.files.length > 0 && !headExtraction.jobId;
@@ -289,13 +296,18 @@ export function FullMotionFlow({
         return setError("Cau tra loi toi da 2.000 ky tu.");
     }
     nextLock.current = true;
+    if (page === 1) setStarting(true);
     try {
       if (page === 1) {
         if (headExtraction.files.length !== 3) {
           setError("Bạn ơi, hãy chọn ảnh chân dung trước khi bắt đầu nhé.");
           return;
         }
-        if (!headExtraction.jobId) await headExtraction.submit();
+        // Queue head extraction without holding the user on Info. The hook
+        // keeps polling in the background while the journey continues.
+        if (!headExtraction.jobId) {
+          void headExtraction.submit().catch(() => undefined);
+        }
         await ensureDraft(validatedIdentity);
       } else if (page >= 2) {
         setPersistingAnswer(true);
@@ -309,6 +321,7 @@ export function FullMotionFlow({
         : "Chưa lưu được câu trả lời. Bạn thử lại nhé!");
     } finally {
       setPersistingAnswer(false);
+      setStarting(false);
       nextLock.current = false;
     }
   }
@@ -368,6 +381,8 @@ export function FullMotionFlow({
             error={error}
             headImages={headExtraction.files}
             onHeadImagesChange={headExtraction.selectFiles}
+            blocked={blocked}
+            starting={starting}
           />
         </div>
       </div>
