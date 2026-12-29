@@ -9,7 +9,22 @@ export async function exportBoard(
   options: ExportBoardOptions = {},
 ) {
   await document.fonts.ready
-  const elements = Array.from(board.querySelectorAll<HTMLElement>('img, .fm-result-photo, .fm-result-q1-vibe'))
+  const allElements = Array.from(board.querySelectorAll<HTMLElement>('img, .fm-result-photo, .fm-result-q1-vibe'))
+  const background = allElements.find(element => element.classList.contains('fm-result-board-image'))
+  const layerZIndex = (element: HTMLElement) => {
+    let highest = 0
+    for (let node: HTMLElement | null = element; node && node !== board; node = node.parentElement) {
+      const value = Number.parseInt(getComputedStyle(node).zIndex, 10)
+      if (Number.isFinite(value)) highest = Math.max(highest, value)
+    }
+    return highest
+  }
+  const elements = [
+    ...(background ? [background] : []),
+    ...allElements
+      .filter(element => element !== background)
+      .sort((left, right) => layerZIndex(left) - layerZIndex(right)),
+  ]
   const photos = board.querySelectorAll('[data-result-photo]')
   if (photos.length !== 4 || board.querySelector('.fm-image-state')) throw new Error('pending')
   const sources = new Map<HTMLElement, HTMLImageElement>()

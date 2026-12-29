@@ -27,6 +27,7 @@ export const ManifestLoadingOverlay = forwardRef<ManifestLoadingOverlayHandle, P
     ref,
   ) {
     const overlay = useRef<HTMLDivElement>(null)
+    const frame = useRef<HTMLDivElement>(null)
     const video = useRef<HTMLVideoElement>(null)
     const [videoUrl, setVideoUrl] = useState(desktopVideoUrl)
     const [muted, setMuted] = useState(false)
@@ -46,7 +47,7 @@ export const ManifestLoadingOverlay = forwardRef<ManifestLoadingOverlayHandle, P
 
     useEffect(() => {
       const root = overlay.current
-      const media = video.current
+      const media = frame.current
       if (!root || !media) return
 
       const timeline = gsap.timeline()
@@ -92,7 +93,7 @@ export const ManifestLoadingOverlay = forwardRef<ManifestLoadingOverlayHandle, P
       >
         {videoUrl && (
           <div className="fm-manifest-loading-media">
-            <div className="fm-manifest-loading-video-shell">
+            <div ref={frame} className="fm-manifest-loading-video-shell">
               <video
                 ref={video}
                 className="fm-manifest-loading-video fm-manifest-loading-video--main"
@@ -106,6 +107,9 @@ export const ManifestLoadingOverlay = forwardRef<ManifestLoadingOverlayHandle, P
                 onEnded={onEnded}
                 onLoadedMetadata={event => {
                   const media = event.currentTarget
+                  if (media.videoWidth && media.videoHeight) {
+                    frame.current?.style.setProperty('--video-ratio', String(media.videoWidth / media.videoHeight))
+                  }
                   setProgress(media.duration > 0 ? (media.currentTime / media.duration) * 100 : 0)
                 }}
                 onTimeUpdate={event => {

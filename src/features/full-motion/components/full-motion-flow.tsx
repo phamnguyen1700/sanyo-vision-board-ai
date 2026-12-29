@@ -9,6 +9,7 @@ import {
 } from "@/lib/vision-session";
 import { useFullMotionStore } from "@/stores/full-motion.store";
 import { CommonButton } from "@/components/common/button";
+import { useUpdatePlayerProfile } from "@/hooks/player";
 import type {
   useCreatePlayerDraft,
   useGenerateCustomPlayerImage,
@@ -23,6 +24,7 @@ import { FullMotionQuestions } from "../questions";
 import { FullMotionReview } from "../review";
 import { FullMotionResult } from "../result";
 import { ManifestLoadingOverlay, type ManifestLoadingOverlayHandle } from "../manifest-loading/manifest-loading-overlay";
+import { useHeadExtraction } from "@/hooks/head/use-head-extraction";
 
 const anchors = [
   "top",
@@ -63,6 +65,8 @@ export function FullMotionFlow({
   const [moving, setMoving] = useState(false);
   const [persistingAnswer, setPersistingAnswer] = useState(false);
   const [manifestLoadingVisible, setManifestLoadingVisible] = useState(false);
+  const headExtraction = useHeadExtraction();
+  const updateProfile = useUpdatePlayerProfile();
   const manifestLoadingVideo = useRef<ManifestLoadingOverlayHandle>(null);
   const manifestStartTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const manifestLoadingVideoUrl = env.manifestLoadingVideoUrl;
@@ -96,7 +100,18 @@ export function FullMotionFlow({
   const vibe = data.vibes.find((v) => v.id === answers.vibe);
   const vibeIndex = data.vibes.findIndex((v) => v.id === answers.vibe);
   const blocked =
-    moving || result.pending || createDraft.isPending || persistingAnswer;
+    moving || result.pending || createDraft.isPending || updateProfile.isPending || persistingAnswer || headExtraction.isSubmitting;
+
+  useEffect(() => {
+    const hasUnsavedHeadFiles = page === 1 && headExtraction.files.length > 0 && !headExtraction.jobId;
+    if (!hasUnsavedHeadFiles) return;
+    const warnBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warnBeforeUnload);
+    return () => window.removeEventListener("beforeunload", warnBeforeUnload);
+  }, [headExtraction.files.length, headExtraction.jobId, page]);
   useEffect(() => {
     if (!manifestLoadingVisible) return;
     if (result.failed) {
@@ -112,14 +127,16 @@ export function FullMotionFlow({
     };
   }, []);
 
-  async function ensureDraft() {
-    if (demo) return undefined;
-    if (session.playerId) return session.playerId;
-    const draft = await createDraft.mutateAsync({
-      name: session.identity.name,
-      gender: session.identity.gender,
-      dataUsageConsent: session.identity.dataUsageConsent,
-    });
+  async function ensureDraft(identity?: Identity) {
+    if (demo || env.disableManifestApi) return undefined;
+    if (session.playerId && !identity) return session.playerId;
+    const { name, gender, phone, dataUsageConsent } = identity ?? session.identity;
+    const profile = { name, gender, phone, dataUsageConsent };
+    if (session.playerId) {
+      await updateProfile.mutateAsync({ playerId: session.playerId, ...profile });
+      return session.playerId;
+    }
+    const draft = await createDraft.mutateAsync(profile);
     update({ playerId: draft.id, manifestPhase: undefined });
     return draft.id;
   }
@@ -274,7 +291,12 @@ export function FullMotionFlow({
     nextLock.current = true;
     try {
       if (page === 1) {
-        await ensureDraft();
+        if (headExtraction.files.length !== 3) {
+          setError("Bạn ơi, hãy chọn ảnh chân dung trước khi bắt đầu nhé.");
+          return;
+        }
+        if (!headExtraction.jobId) await headExtraction.submit();
+        await ensureDraft(validatedIdentity);
       } else if (page >= 2) {
         setPersistingAnswer(true);
         const playerId = await ensureDraft();
@@ -282,7 +304,9 @@ export function FullMotionFlow({
       }
       go(editing ? 7 : page + 1);
     } catch {
-      setError("Khong the luu cau tra loi. Ban thu lai nhe.");
+      setError(page === 1
+        ? "Chưa lưu được thông tin. Bạn thử lại nhé!"
+        : "Chưa lưu được câu trả lời. Bạn thử lại nhé!");
     } finally {
       setPersistingAnswer(false);
       nextLock.current = false;
@@ -342,6 +366,8 @@ export function FullMotionFlow({
             onBack={back}
             onError={setError}
             error={error}
+            headImages={headExtraction.files}
+            onHeadImagesChange={headExtraction.selectFiles}
           />
         </div>
       </div>
@@ -403,9 +429,11 @@ export function FullMotionFlow({
         <div className="fm-grid">
           {vibe && (page === 8 || session.playerId) && (
             <FullMotionResult
+              active={page === 8}
               vibe={vibe}
               playerName={session.identity.name}
               result={result}
+              headExtraction={headExtraction}
               quoteSeed={session.boardId}
               answers={[
                 vibe.note,
@@ -418,7 +446,10 @@ export function FullMotionFlow({
                 }),
               ]}
               onBack={back}
-              onReplay={reset}
+              onReplay={() => {
+                headExtraction.reset();
+                reset();
+              }}
             />
           )}
           <footer className="fm-footer">

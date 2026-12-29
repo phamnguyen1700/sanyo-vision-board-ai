@@ -18,6 +18,7 @@ export const endpoints = {
   adminStats: '/admin/stats',
   adminPlayers: {
     list: '/admin/players',
+    search: '/admin/players/search',
     stats: '/admin/players/stats',
   },
   imagePool: {
@@ -33,6 +34,7 @@ export const endpoints = {
   },
   players: {
     draft: '/players/draft',
+    profile: (id: string) => `/players/${id}/profile`,
     manifest: '/players/manifest',
     detail: (id: string) => `/players/${id}`,
     answer: (id: string, questionCode: string) => `/players/${id}/answers/${questionCode}`,
@@ -40,6 +42,14 @@ export const endpoints = {
     imageQueue: (id: string) => `/players/${id}/image-queue`,
     generateImage: (id: string) => `/players/${id}/images/generate`,
     customImage: (id: string) => `/players/${id}/custom-images`,
+    visionBoardPresign: (id: string) => `/players/${id}/vision-board/presign`,
+    visionBoardComplete: (id: string) => `/players/${id}/vision-board/complete`,
+  },
+  head: {
+    jobs: '/head/jobs',
+    status: (jobId: string) => `/head/jobs/${jobId}`,
+    result: (jobId: string) => `/head/jobs/${jobId}/result`,
+    itemResult: (jobId: string, index: number) => `/head/jobs/${jobId}/items/${index}/result`,
   },
   questions: {
     list: '/admin/questions',

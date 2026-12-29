@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Copy, Download, RotateCcw, Share2 } from "lucide-react";
 import { CommonButton } from "@/components/common/button";
 import type { VibeCard } from "@/types/full-motion.types";
@@ -14,16 +14,20 @@ import { ResultNote } from "./components/result-note";
 import { TiltCard } from "@/components/motion/tilt-card";
 import { ZoomCard } from "@/components/motion/zoom-card";
 import { env } from "@/config/env.config";
-import { shareVisionBoardImage } from "@/services/share";
+import { useVisionBoardArtifact } from "@/hooks/player";
+import type { useHeadExtraction } from "@/hooks/head/use-head-extraction";
+import { HeadImageOverlay } from "./components/head-image-overlay";
 
 type Props = {
   vibe: VibeCard;
   playerName: string;
   result: ReturnType<typeof useManifest>;
+  headExtraction: ReturnType<typeof useHeadExtraction>;
   answers: string[];
   quoteSeed: string;
   onBack: () => void;
   onReplay: () => void;
+  active?: boolean;
 };
 
 type SharePhase = "idle" | "copied-two-lines" | "loading";
@@ -74,10 +78,12 @@ export function FullMotionResult({
   vibe,
   playerName,
   result,
+  headExtraction,
   answers,
   quoteSeed,
   onBack,
   onReplay,
+  active = true,
 }: Props) {
   const board = useRef<HTMLDivElement>(null);
   const actionLock = useRef(false);
@@ -86,7 +92,14 @@ export function FullMotionResult({
   const [sharePhase, setSharePhase] = useState<SharePhase>("idle");
   const [secondsPassed, setSecondsPassed] = useState(0);
   const { slots, queueByQuestionCode, pending, failed } = result;
-  const imagesPending = slots.slice(1).some((slot) => slot.loading);
+  const imagesPending =
+    slots.slice(1).some((slot) => slot.loading) ||
+    headExtraction.isPending ||
+    !headExtraction.isComplete;
+  const allImagesFailed =
+    failed ||
+    headExtraction.status === "failed" ||
+    headExtraction.status === "expired";
   const displaySlots = slots.map((slot) => {
     const queueItem = queueByQuestionCode[slot.questionCode];
     return {
@@ -100,17 +113,22 @@ export function FullMotionResult({
     };
   });
   const zaloOaUrl = env.zaloOaUrl || defaultZaloOaUrl;
-
-  async function composeResultBoard(root: HTMLElement) {
-    const currentBoard = root.querySelector<HTMLElement>(".fm-result-board");
+  const composeBoard = useCallback(async () => {
+    const currentBoard = board.current;
     if (!currentBoard) throw new Error("export");
-    const file = await exportBoard(
-      currentBoard,
-      "sanyo-vision-board-zoom.png",
-      { padding: 0 },
-    );
-    return URL.createObjectURL(file);
-  }
+    return exportBoard(currentBoard, "sanyo-vision-board-2027.png", {
+      padding: 0,
+    });
+  }, []);
+
+  const artifact = useVisionBoardArtifact({
+    playerId: result.playerId,
+    existing: result.visionBoard,
+    enabled: active && !pending && !failed && !imagesPending,
+    compose: composeBoard,
+  });
+  const artifactBlocked = !artifact.isReady;
+  const actionDisabled = saving || pending || imagesPending || artifactBlocked;
 
   useEffect(() => {
     setSecondsPassed(0);
@@ -125,8 +143,30 @@ export function FullMotionResult({
     return () => window.clearInterval(timer);
   }, [imagesPending]);
 
+  useEffect(() => {
+    if (!active || artifact.isReady) return;
+    const warnBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warnBeforeUnload);
+    return () => window.removeEventListener("beforeunload", warnBeforeUnload);
+  }, [active, artifact.isReady]);
+
+  async function getArtifactFile(filename: string) {
+    if (artifact.file) {
+      return new File([artifact.file], filename, { type: "image/png" });
+    }
+    if (!artifact.imageUrl) throw new Error("Vision Board is not ready");
+    const response = await fetch(artifact.imageUrl);
+    if (!response.ok)
+      throw new Error(`Vision Board download failed (${response.status})`);
+    return new File([await response.blob()], filename, { type: "image/png" });
+  }
+
   async function act(action: "download" | "copy" | "share") {
-    if (!board.current || saving || actionLock.current) return;
+    if (!board.current || saving || actionLock.current || artifactBlocked)
+      return;
     actionLock.current = true;
     setSaving(true);
     setMessage("");
@@ -157,10 +197,7 @@ export function FullMotionResult({
         /[<>:"/\\|?*\u0000-\u001F]/g,
         "-",
       );
-      const file = await exportBoard(
-        board.current,
-        `${safeName} - sanyomatnifest27.png`,
-      );
+      const file = await getArtifactFile(`${safeName} - sanyomatnifest27.png`);
 
       if (action === "share") {
         if (isMobile) {
@@ -181,7 +218,9 @@ export function FullMotionResult({
           return;
         }
 
-        const shareUrl = await shareVisionBoardImage(file);
+        if (!artifact.shareId)
+          throw new Error("Vision Board share is not ready");
+        const shareUrl = `${env.shareBaseUrl}/${artifact.shareId}`;
         const facebookUrl = new URL(
           "https://www.facebook.com/sharer/sharer.php",
         );
@@ -247,7 +286,7 @@ export function FullMotionResult({
         setMessage(
           isMobile
             ? "Đã lưu Vision Board vào thiết bị."
-            : "Đã tạo ảnh PNG và gửi yêu cầu tải về máy.",
+            : "Đã tạo ảnh PNG và tải về máy.",
         );
       }
     } catch (error) {
@@ -270,16 +309,39 @@ export function FullMotionResult({
   return (
     <section className="fm-result" aria-label="Vision Board 2027">
       <TiltCard className="fm-result-board-tilt">
-        <ZoomCard
-          className="fm-result-board-zoom"
-          compose={composeResultBoard}
-          disableMobile
-        >
-          <div className="fm-result-board" ref={board}>
+        <ZoomCard className="fm-result-board-zoom" disableMobile>
+          <div
+            className={`fm-result-board${artifact.isReady ? " fm-result-board--composed" : ""}`}
+            ref={board}
+          >
             <img
               className="fm-result-board-image"
               src={vibeVisionBoards[vibe.id] ?? vibeVisionBoards.creative}
               alt=""
+            />
+            <HeadImageOverlay
+              className="fm-head-image-overlay--decor-1"
+              decorative
+              src={headExtraction.resultUrls[0] ?? ""}
+              status={
+                headExtraction.isComplete ? "completed" : headExtraction.status
+              }
+            />
+            <HeadImageOverlay
+              className="fm-head-image-overlay--decor-2"
+              decorative
+              src={headExtraction.resultUrls[1] ?? ""}
+              status={
+                headExtraction.isComplete ? "completed" : headExtraction.status
+              }
+            />
+            <HeadImageOverlay
+              className="fm-head-image-overlay--decor-3"
+              decorative
+              src={headExtraction.resultUrls[2] ?? ""}
+              status={
+                headExtraction.isComplete ? "completed" : headExtraction.status
+              }
             />
             <FullMotionResultQuestion2 slot={displaySlots[1]} />
             <AnswerBanner
@@ -303,6 +365,14 @@ export function FullMotionResult({
             />
             <PlayerName name={playerName} />
             <ResultNote vibe={vibe} seed={quoteSeed} playerName={playerName} />
+            {artifact.isReady && artifact.imageUrl && (
+              <img
+                className="fm-result-board-composite"
+                src={artifact.imageUrl}
+                alt="SANYO Vision Board 2027"
+                draggable={false}
+              />
+            )}
           </div>
         </ZoomCard>
       </TiltCard>
@@ -310,7 +380,7 @@ export function FullMotionResult({
         <CommonButton
           className="fm-result-action fm-result-action--replay"
           variant="outline"
-          disabled={saving || pending || imagesPending}
+          disabled={actionDisabled}
           onClick={onReplay}
         >
           CHƠI LẠI
@@ -318,7 +388,7 @@ export function FullMotionResult({
         <CommonButton
           className="fm-result-action fm-result-action--save"
           variant="outline"
-          disabled={saving || pending || imagesPending}
+          disabled={actionDisabled}
           onClick={() => act("download")}
         >
           <span>
@@ -330,7 +400,7 @@ export function FullMotionResult({
         <CommonButton
           className="fm-result-action fm-result-action--share"
           variant="primary"
-          disabled={saving || pending || imagesPending || failed}
+          disabled={actionDisabled || allImagesFailed}
           loading={sharePhase === "loading"}
           loadingText="ĐANG CHUẨN BỊ..."
           onClick={() => act("share")}
@@ -356,7 +426,7 @@ export function FullMotionResult({
         <CommonButton
           className="fm-result-action fm-result-action--zalo"
           variant="outline"
-          disabled={pending || imagesPending}
+          disabled={actionDisabled}
           onClick={() => {
             if (zaloOaUrl)
               window.open(zaloOaUrl, "_blank", "noopener,noreferrer");
@@ -372,28 +442,38 @@ export function FullMotionResult({
       <div className="fm-result-actions fm-result-actions--legacy">
         <CommonButton
           variant="outline"
-          disabled={pending}
+          disabled={actionDisabled}
           onClick={onBack}
           icon={<ArrowLeft />}
           iconPosition="start"
         >
           Xem lại
         </CommonButton>
-        {failed ? (
-          <CommonButton onClick={() => void result.retry()}>
+        {allImagesFailed ? (
+          <CommonButton
+            onClick={() => {
+              if (
+                headExtraction.status === "failed" ||
+                headExtraction.status === "expired"
+              ) {
+                void headExtraction.retry();
+              }
+              if (failed) void result.retry();
+            }}
+          >
             Thử lại
           </CommonButton>
         ) : (
           <>
             <CommonButton
-              disabled={saving || pending}
+              disabled={actionDisabled}
               onClick={() => act("download")}
               icon={<Download />}
             >
               Tải về máy
             </CommonButton>
             <CommonButton
-              disabled={saving || pending}
+              disabled={actionDisabled}
               onClick={() => act("share")}
               icon={<Share2 />}
             >
@@ -410,13 +490,28 @@ export function FullMotionResult({
         )}
         <CommonButton
           variant="outline"
-          disabled={pending}
+          disabled={actionDisabled}
           onClick={onReplay}
           icon={<RotateCcw />}
         >
           Chơi lại
         </CommonButton>
       </div>
+      {artifact.isBusy && (
+        <p className="fm-message" role="status">
+          {artifact.status === "composing"
+            ? "Dang ghep Vision Board cua ban..."
+            : "Dang luu Vision Board cua ban... Vui long khong tai lai trang."}
+        </p>
+      )}
+      {artifact.status === "failed" && (
+        <p className="fm-message" role="alert">
+          Khong luu duoc Vision Board. Vui long thu lai.
+          <button type="button" onClick={artifact.retry}>
+            Thu lai
+          </button>
+        </p>
+      )}
       <p className="fm-message" role="status">
         {failed
           ? "Chưa thể mở Vision Board. Vui lòng thử lại."

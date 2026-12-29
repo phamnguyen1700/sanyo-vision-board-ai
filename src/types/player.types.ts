@@ -6,10 +6,13 @@ export type PlayerManifestAnswerInput = {
 
 export type PlayerManifestRequest = {
   name: string
+  phone: string
   gender: string
   dataUsageConsent: boolean
   answers: PlayerManifestAnswerInput[]
 }
+
+import type { PlayerVisionBoard } from '@/types/share.types'
 
 export type PlayerDraftRequest = Omit<PlayerManifestRequest, 'answers'>
 
@@ -56,6 +59,7 @@ export type PlayerResponse = {
   createdAt: string
   answers: PlayerAnswerResponse[]
   images: PlayerImageResponse[]
+  visionBoard?: PlayerVisionBoard | null
 }
 
 export type PlayerCustomImageGenerateRequest = {
@@ -66,7 +70,7 @@ export type PlayerImageGenerationStatus = 'loading' | 'loaded' | 'error'
 
 export type PlayerImageQueueItem = {
   questionCode: string
-  status: string
+  status: NonNullable<PlayerImageResponse['status']>
   queuePosition: number | null
   estimatedWaitSeconds: number | null
 }

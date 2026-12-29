@@ -9,6 +9,7 @@ export async function shareVisionBoardImage(file: File): Promise<string> {
     { fileSizeBytes: file.size },
   )
   const presign = presignResponse.data
+  if (!presign.uploadUrl) throw new Error('Vision Board upload URL is missing')
 
   const uploadResponse = await fetch(presign.uploadUrl, {
     method: presign.method || 'PUT',

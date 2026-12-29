@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { LoadingSuccessOverlay } from '@/components/common/loading-success-overlay'
+import type { PlayerImageResponse } from '@/types/player.types'
 
 export type ImageSlot = {
   src?: string | null
   loading: boolean
+  status?: PlayerImageResponse['status']
   failed?: boolean
   queuePosition?: number | null
   estimatedWaitSeconds?: number | null
@@ -29,11 +31,15 @@ export function ResultImage({ slot, className }: { slot: ImageSlot; className?: 
       {waiting ? (
         <div className="fm-image-loading" role="status">
           <LoadingSuccessOverlay status="loading" label="Đang tải ảnh" />
-          {(slot.queuePosition !== null || remainingWait !== null) && (
+          {slot.status === 'queued' && (slot.queuePosition !== null || remainingWait !== null) && (
             <span className="fm-image-queue-status">
+              <span>Đang xếp hàng</span>
               {slot.queuePosition !== null && slot.queuePosition !== undefined && <span>Vị trí {slot.queuePosition}</span>}
               {remainingWait !== null && <span>Còn khoảng {formatWait(remainingWait)}</span>}
             </span>
+          )}
+          {slot.status === 'processing' && (
+            <span className="fm-image-queue-status">Đang tạo ảnh</span>
           )}
         </div>
       ) : error ? (

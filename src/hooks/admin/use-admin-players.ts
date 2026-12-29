@@ -17,6 +17,7 @@ export function useAdminPlayerStats() {
 
 export function useAdminPlayerList(query: Omit<AdminPlayerListQuery, 'cursor'> = {}) {
   return useInfiniteQuery({
+    gcTime: 0,
     queryKey: queryKeys.admin.players({ ...query, pageSize: query.pageSize ?? DEFAULT_PAGE_SIZE }),
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam, signal }) => adminPlayersService.list({

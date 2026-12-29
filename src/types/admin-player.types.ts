@@ -1,6 +1,7 @@
 export interface AdminPlayerRecord {
   id: string
   name: string
+  phone: string | null
   gender: string
   dataUsageConsent: boolean
   createdAt: string

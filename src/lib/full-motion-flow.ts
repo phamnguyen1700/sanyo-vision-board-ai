@@ -71,9 +71,11 @@ export function getFullMotionRoute(scenes: readonly FullMotionScene[]) {
   return route
 }
 
+const savedIdentitySchema = identitySchema.omit({ phone: true })
+
 export function getResumeScreen(route: readonly FullMotionScene[], session: Session): FullMotionScreenId {
   const firstMissing = route.findIndex((scene) => scene.id === 'identity'
-    ? !identitySchema.safeParse(session.identity).success
+    ? !(session.playerId ? savedIdentitySchema : identitySchema).safeParse(session.identity).success
     : scene.topicId ? !isTopicAnswerValid(scene.topicId, session.answers[scene.topicId]) : false)
   const requested = session.manifestPhase === 'result' ? 'result' : session.activeScreenId || 'home'
   const requestedIndex = route.findIndex((scene) => scene.id === requested)

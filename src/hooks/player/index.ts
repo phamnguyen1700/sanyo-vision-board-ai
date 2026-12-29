@@ -1,5 +1,6 @@
 export {
   useCreatePlayerDraft,
+  useUpdatePlayerProfile,
   useFinalizePlayerManifest,
   useGenerateCustomPlayerImage,
   useGeneratePlayerImage,
@@ -8,3 +9,4 @@ export {
   usePlayerResult,
   useUpsertPlayerAnswer,
 } from './use-player'
+export { useVisionBoardArtifact } from './use-vision-board-artifact'

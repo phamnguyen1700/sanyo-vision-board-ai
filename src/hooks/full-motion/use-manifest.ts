@@ -81,9 +81,10 @@ export function useManifest(session: Session, ordered: Question[], demo: boolean
     const image = player?.images.find(item => item.questionCode === code)
     const queueItem = queue.data?.find(item => item.questionCode === code)
     const vibe = question.answers.find(a => a.value === session.answers.vibe)?.imageUrl
+    const imagePending = image?.status === 'queued' || image?.status === 'processing' ||
+      queueItem?.status === 'queued' || queueItem?.status === 'processing'
     const isPending = !preview && (submit.isPending || finalize.isPending ||
-      image?.status === 'queued' || image?.status === 'processing' ||
-      queueItem?.status === 'queued' || queueItem?.status === 'processing')
+      (i !== 0 && imagePending))
     return {
       questionCode: code,
       src: preview
@@ -92,6 +93,8 @@ export function useManifest(session: Session, ordered: Question[], demo: boolean
           : getDemoImage(session.identity.gender, i)
         : image?.imageUrl || (i === 0 ? vibe : undefined),
       loading: i !== 0 && isPending,
+      // The queue endpoint is the freshest source while an image is active.
+      status: queueItem?.status ?? image?.status,
       failed: image?.status === 'failed',
       queuePosition: queueItem?.queuePosition ?? null,
       estimatedWaitSeconds: queueItem?.estimatedWaitSeconds ?? null,
@@ -111,6 +114,7 @@ export function useManifest(session: Session, ordered: Question[], demo: boolean
   )
   return {
     playerId: session.playerId,
+    visionBoard: player?.visionBoard ?? null,
     manifest,
     slots,
     queueByQuestionCode,

@@ -17,10 +17,11 @@ export const adminPlayersService = {
     return response.data
   },
   list: async (query?: AdminPlayerListQuery, signal?: AbortSignal) => {
-    const response = await apiClient.get<AdminPlayerListResponse>(
-      `${endpoints.adminPlayers.list}${toQueryString(query)}`,
-      signal ? { signal } : undefined,
-    )
+    const { search, ...params } = query ?? {}
+    const suffix = toQueryString(params)
+    const response = search
+      ? await apiClient.post<AdminPlayerListResponse>(endpoints.adminPlayers.search + suffix, { search }, { signal })
+      : await apiClient.get<AdminPlayerListResponse>(endpoints.adminPlayers.list + suffix, { signal })
     return response.data
   },
 }

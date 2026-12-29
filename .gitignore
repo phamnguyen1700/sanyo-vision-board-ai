@@ -8,6 +8,9 @@ node_modules/
 fe-dev.log
 fe-dev-error.log
 
+# Local tests
+tests/
+
 # Temporary generated outputs
 .codex-sheet-output/
 output/

@@ -42,11 +42,13 @@ export function FullMotion() {
     const resize = () => {
       const width = page.clientWidth
       const height = page.clientHeight
-      const framePadding = 0
       const headerHeight = Math.min(90, Math.max(56, width / 16))
-      const availableWidth = Math.max(0, width - framePadding)
-      const availableHeight = Math.max(0, height - headerHeight - framePadding)
-      const scale = Math.min(availableWidth / 1440, availableHeight / 990)
+      const availableHeight = Math.max(0, height - headerHeight)
+      // Desktop uses the 1440 x 900 grid below the header. Mobile keeps
+      // its existing portrait layout and individual 720px artboards.
+      const scale = width > 720
+        ? Math.min(width / 1440, availableHeight / 900, 1.13)
+        : Math.min(width / 1440, availableHeight / 990)
       page.style.setProperty('--fm-scale', String(scale))
       page.style.setProperty('--fm-header-height', `${headerHeight}px`)
     }

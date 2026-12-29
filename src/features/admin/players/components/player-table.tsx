@@ -1,4 +1,5 @@
 import { SearchableDataTable, type SearchableTableColumn } from '@/components/common/searchable-data-table'
+import { useAdminAuthStore } from '@/stores/admin-auth.store'
 import type { AdminPlayerRecord } from '@/types/admin-player.types'
 
 import { PlayerFilter } from './player-filter'
@@ -34,8 +35,10 @@ export function PlayerTable({
   isLoadingMore = false,
   onLoadMore,
 }: PlayerTableProps) {
+  const isAdmin = useAdminAuthStore(state => state.account?.role === 'admin')
   const columns: SearchableTableColumn<AdminPlayerRecord>[] = [
-    { key: 'name', header: 'Tên', cell: (row) => row.name },
+    { key: 'name', header: 'Tên', cell: (row) => <span className="cms-player-name" title={row.name}>{row.name}</span> },
+    { key: 'phone', header: 'Số điện thoại', cell: (row) => row.phone ?? '—' },
     { key: 'gender', header: 'Giới tính', cell: (row) => row.gender === 'female' ? 'Nữ' : 'Nam' },
     { key: 'dataUsageConsent', header: 'Lưu trữ dữ liệu', cell: (row) => consentLabel(row.dataUsageConsent) },
     { key: 'createdAt', header: 'Ngày tạo', cell: (row) => formatDate(row.createdAt) },
@@ -51,7 +54,7 @@ export function PlayerTable({
       searchMode="server"
       searchValue={search}
       onSearchChange={onSearchChange}
-      searchPlaceholder="Tìm theo tên người chơi"
+      searchPlaceholder={isAdmin ? 'Tìm theo tên hoặc SĐT đầy đủ' : 'Tìm theo tên người chơi'}
       emptyMessage="Không tìm thấy người chơi"
       isLoading={isLoading}
       infiniteScroll={onLoadMore ? { hasMore, isLoading: isLoadingMore, onLoadMore } : undefined}

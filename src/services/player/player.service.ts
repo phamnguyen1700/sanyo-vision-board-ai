@@ -12,10 +12,19 @@ import type {
   PlayerManifestRequest,
   PlayerResponse,
 } from '@/types/player.types'
+import type {
+  PlayerVisionBoardCompleteRequest,
+  PlayerVisionBoardPresignResponse,
+  PlayerVisionBoard,
+} from '@/types/share.types'
 
 export const playerService = {
   createDraft: async (payload: PlayerDraftRequest) => {
     const response = await apiClient.post<PlayerDraftResponse>(endpoints.players.draft, payload)
+    return response.data
+  },
+  updateProfile: async ({ playerId, ...payload }: { playerId: string } & Partial<PlayerDraftRequest>) => {
+    const response = await apiClient.patch<PlayerResponse>(endpoints.players.profile(playerId), payload)
     return response.data
   },
   upsertAnswer: async (playerId: string, questionCode: string, payload: PlayerAnswerUpsertRequest) => {
@@ -34,6 +43,20 @@ export const playerService = {
     const response = await apiClient.get<PlayerResponse>(
       endpoints.players.detail(playerId),
       signal ? { signal } : undefined,
+    )
+    return response.data
+  },
+  presignVisionBoard: async (playerId: string, fileSizeBytes: number) => {
+    const response = await apiClient.post<PlayerVisionBoardPresignResponse>(
+      endpoints.players.visionBoardPresign(playerId),
+      { fileSizeBytes },
+    )
+    return response.data
+  },
+  completeVisionBoard: async (playerId: string, payload: PlayerVisionBoardCompleteRequest) => {
+    const response = await apiClient.post<PlayerVisionBoard>(
+      endpoints.players.visionBoardComplete(playerId),
+      payload,
     )
     return response.data
   },

@@ -13,7 +13,11 @@ export function useManifestPlayer() {
 }
 
 export function useCreatePlayerDraft() {
-  return useMutation({ mutationFn: playerService.createDraft })
+  return useMutation({ mutationFn: playerService.createDraft, gcTime: 0 })
+}
+
+export function useUpdatePlayerProfile() {
+  return useMutation({ mutationFn: playerService.updateProfile, gcTime: 0 })
 }
 
 export function useUpsertPlayerAnswer() {
@@ -52,11 +56,14 @@ export function usePlayerResult(playerId?: string) {
     queryFn: ({ signal }) => playerService.get(playerId!, signal),
     enabled: Boolean(playerId),
     refetchInterval: (query) => {
-      if (query.state.data?.status === 'completed') return false
       const images = query.state.data?.images ?? []
-      return images.length < 5 || images.some((image) => image.status === 'processing' || image.status === 'queued')
-        ? 10000
-        : false
+      const generatedImages = images.filter((image) =>
+        ['Q2', 'Q3', 'Q4', 'Q5'].includes(image.questionCode),
+      )
+      const imageGenerationFinished =
+        generatedImages.length === 4 &&
+        generatedImages.every((image) => image.status === 'completed' || image.status === 'failed')
+      return imageGenerationFinished ? false : 10000
     },
   })
 }
