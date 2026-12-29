@@ -11305,6 +11305,17 @@ button.fm-image-state {
   .fm-screen#info .fm-info-slide--image .image-upload__add--empty {
     height: 180px;
   }
+
+  /* The policy slide contains the consent card and its action buttons. Give
+     it the full vertical space available on the paper instead of clipping
+     the start button at the carousel's image-step height. */
+  .fm-screen#info .fm-info-layout {
+    overflow: visible;
+  }
+
+  .fm-screen#info .fm-info-carousel[data-slide="2"] {
+    height: 640px;
+  }
 }
 
 /* Review has a denser mobile composition, so keep its compact two-button
