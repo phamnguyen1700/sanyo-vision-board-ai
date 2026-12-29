@@ -10,11 +10,13 @@ export function AdminPlayersFeature() {
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
   const [dataUsageConsent, setDataUsageConsent] = useState<boolean | null>(null)
+  const [marketingConsent, setMarketingConsent] = useState<boolean | null>(null)
 
   const statsQuery = useAdminPlayerStats()
   const playersQuery = useAdminPlayerList({
     search: search || undefined,
     dataUsageConsent: dataUsageConsent ?? undefined,
+    marketingConsent: marketingConsent ?? undefined,
     pageSize: 10,
   })
   const players = useMemo(
@@ -31,6 +33,7 @@ export function AdminPlayersFeature() {
     setSearchInput('')
     setSearch('')
     setDataUsageConsent(null)
+    setMarketingConsent(null)
   }
 
   const toggleConsentFilter = (
@@ -43,7 +46,9 @@ export function AdminPlayersFeature() {
       <PlayerStats
         stats={statsQuery.data}
         dataUsageConsent={dataUsageConsent}
+        marketingConsent={marketingConsent}
         onSelectDataUsageConsent={() => toggleConsentFilter(dataUsageConsent, setDataUsageConsent)}
+        onSelectMarketingConsent={() => toggleConsentFilter(marketingConsent, setMarketingConsent)}
         isLoading={statsQuery.isLoading || statsQuery.isFetching}
       />
       <section className="cms-player-table-shell cms-glass">
@@ -51,6 +56,7 @@ export function AdminPlayersFeature() {
           rows={players}
           search={searchInput}
           dataUsageConsent={dataUsageConsent}
+          marketingConsent={marketingConsent}
           onSearchChange={setSearchInput}
           onClearFilters={clearFilters}
           isLoading={playersQuery.isLoading || (playersQuery.isFetching && !playersQuery.isFetchingNextPage)}

@@ -9,6 +9,7 @@ export type PlayerManifestRequest = {
   phone: string
   gender: string
   dataUsageConsent: boolean
+  marketingConsent: boolean
   answers: PlayerManifestAnswerInput[]
 }
 
@@ -55,6 +56,7 @@ export type PlayerResponse = {
   name: string
   gender: string
   dataUsageConsent: boolean
+  marketingConsent: boolean
   status?: 'draft' | 'completed' | string
   createdAt: string
   answers: PlayerAnswerResponse[]

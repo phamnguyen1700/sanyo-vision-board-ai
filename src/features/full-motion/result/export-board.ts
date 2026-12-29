@@ -1,3 +1,5 @@
+import { drawOutlinedHead } from './outlined-head'
+
 // Use the rendered centers and cumulative rotations so exported frames follow the CSS collage.
 type ExportBoardOptions = {
   padding?: number
@@ -49,38 +51,6 @@ export async function exportBoard(
   ctx.fillRect(0, 0, canvas.width, canvas.height)
   ctx.translate(pad, pad)
 
-  const drawHeadOutline = (
-    image: HTMLImageElement,
-    width: number,
-    height: number,
-  ) => {
-    const outline = document.createElement('canvas')
-    outline.width = Math.max(1, Math.ceil(width))
-    outline.height = Math.max(1, Math.ceil(height))
-    const outlineContext = outline.getContext('2d')!
-    const factor = Math.min(width / image.naturalWidth, height / image.naturalHeight)
-    const imageWidth = image.naturalWidth * factor
-    const imageHeight = image.naturalHeight * factor
-    outlineContext.drawImage(
-      image,
-      (width - imageWidth) / 2,
-      (height - imageHeight) / 2,
-      imageWidth,
-      imageHeight,
-    )
-    outlineContext.globalCompositeOperation = 'source-in'
-    outlineContext.fillStyle = '#fff'
-    outlineContext.fillRect(0, 0, width, height)
-
-    const radius = 2
-    for (const [offsetX, offsetY] of [
-      [-radius, 0], [radius, 0], [0, -radius], [0, radius],
-      [-radius, -radius], [radius, -radius], [-radius, radius], [radius, radius],
-    ]) {
-      ctx.drawImage(outline, -width / 2 + offsetX, -height / 2 + offsetY, width, height)
-    }
-  }
-
   for (const element of elements) {
     const rect = element.getBoundingClientRect()
     const style = getComputedStyle(element)
@@ -99,7 +69,13 @@ export async function exportBoard(
     ctx.beginPath()
     ctx.roundRect(-w / 2, -h / 2, w, h, parseFloat(style.borderRadius) || 0)
     const image = sources.get(element)
-    if (image) {
+    if (image && element.classList.contains('fm-head-image-overlay__image')) {
+      const head = document.createElement('canvas')
+      head.width = w * 2
+      head.height = h * 2
+      drawOutlinedHead(head, image)
+      ctx.drawImage(head, -w / 2, -h / 2, w, h)
+    } else if (image) {
       ctx.clip()
       if (element.classList.contains('fm-result-board-overlay')) {
         const points = style.clipPath.match(/[-\d.]+%\s+[-\d.]+%/g)
@@ -120,9 +96,6 @@ export async function exportBoard(
       const factor = ratio(w / image.naturalWidth, h / image.naturalHeight)
       const width = style.objectFit === 'fill' ? w : image.naturalWidth * factor
       const height = style.objectFit === 'fill' ? h : image.naturalHeight * factor
-      if (element.classList.contains('fm-head-image-overlay__image')) {
-        drawHeadOutline(image, w, h)
-      }
       ctx.drawImage(image, -width / 2, -height / 2, width, height)
     } else {
       ctx.shadowColor = '#33221744'

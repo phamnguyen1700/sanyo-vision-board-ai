@@ -92,18 +92,20 @@ export function FullMotionResult({
   const [sharePhase, setSharePhase] = useState<SharePhase>("idle");
   const [secondsPassed, setSecondsPassed] = useState(0);
   const { slots, queueByQuestionCode, pending, failed } = result;
-  const imagesPending =
-    slots.slice(1).some((slot) => slot.loading) ||
-    headExtraction.isPending ||
-    !headExtraction.isComplete;
-  const headItemsFailed =
-    headExtraction.items.length === 3 &&
-    headExtraction.items.every((item) =>
-      item.status === "failed" || item.status === "expired",
-    );
-  const allImagesFailed =
-    failed ||
-    headItemsFailed;
+  const hasSavedBoard = Boolean(result.visionBoard?.imageUrl);
+  const headFailed = !hasSavedBoard && (
+    headExtraction.status === "failed" || headExtraction.status === "expired"
+  );
+  const missingFiles = active && !pending && !hasSavedBoard &&
+    headExtraction.status === "idle" && headExtraction.files.length !== 3;
+  const imagesPending = !hasSavedBoard && (
+    slots.slice(1).some((slot) => slot.loading) || !headExtraction.isComplete
+  );
+  const hasImageError = failed || headFailed;
+  function retryImages() {
+    if (headFailed) void headExtraction.retry();
+    if (failed) void result.retry();
+  }
   const headStatus = (index: number) =>
     headExtraction.items.find((item) => item.index === index)?.status ??
     (headExtraction.isComplete ? "completed" : headExtraction.status);
@@ -217,12 +219,21 @@ export function FullMotionResult({
             throw new Error("mobile-share-unavailable");
           }
 
+          // Facebook's iOS share target treats the `text` field as a URL
+          // preview when the caption contains our website link, and may drop
+          // the shared image. Copy the caption separately and pass only the
+          // PNG to the native share sheet so Facebook receives an image post.
+          const copyPromise = copyText(VISION_BOARD_SHARE_CAPTION);
           await navigator.share({
             title: "SANYO Vision Board 2027",
-            text: VISION_BOARD_SHARE_CAPTION,
             files,
           });
-          setMessage("Da mo Share Sheet de chia se Vision Board.");
+          const copied = await copyPromise;
+          setMessage(
+            copied
+              ? "Đã sao chép nội dung. Hãy dán vào bài viết Facebook."
+              : "Đã mở trình chia sẻ ảnh. Bạn có thể thêm nội dung khi đăng.",
+          );
           return;
         }
 
@@ -406,7 +417,7 @@ export function FullMotionResult({
         <CommonButton
           className="fm-result-action fm-result-action--share"
           variant="primary"
-          disabled={actionDisabled || allImagesFailed}
+          disabled={actionDisabled || hasImageError}
           loading={sharePhase === "loading"}
           loadingText="ĐANG CHUẨN BỊ..."
           onClick={() => act("share")}
@@ -455,18 +466,8 @@ export function FullMotionResult({
         >
           Xem lại
         </CommonButton>
-        {allImagesFailed ? (
-          <CommonButton
-            onClick={() => {
-              if (
-                headExtraction.status === "failed" ||
-                headExtraction.status === "expired"
-              ) {
-                void headExtraction.retry();
-              }
-              if (failed) void result.retry();
-            }}
-          >
+        {hasImageError ? (
+          <CommonButton onClick={retryImages}>
             Thử lại
           </CommonButton>
         ) : (
@@ -503,18 +504,30 @@ export function FullMotionResult({
           Chơi lại
         </CommonButton>
       </div>
+      {headFailed && (
+        <p className="fm-message" role="alert">
+          Chưa xử lý được ảnh chân dung.{" "}
+          <button type="button" onClick={retryImages}>Thử lại</button>
+        </p>
+      )}
+      {missingFiles && (
+        <p className="fm-message" role="alert">
+          Ảnh chân dung chưa được lưu.{" "}
+          <button type="button" onClick={onReplay}>Chơi lại</button>
+        </p>
+      )}
       {artifact.isBusy && (
         <p className="fm-message" role="status">
           {artifact.status === "composing"
-            ? "Dang ghep Vision Board cua ban..."
-            : "Dang luu Vision Board cua ban... Vui long khong tai lai trang."}
+            ? "Đang ghép Vision Board của bạn..."
+            : "Đang lưu Vision Board của bạn... Vui lòng không tải lại trang."}
         </p>
       )}
       {artifact.status === "failed" && (
         <p className="fm-message" role="alert">
-          Khong luu duoc Vision Board. Vui long thu lai.
+          Không lưu được Vision Board. Vui lòng thử lại.
           <button type="button" onClick={artifact.retry}>
-            Thu lai
+            Thử lại
           </button>
         </p>
       )}

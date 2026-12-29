@@ -4,12 +4,14 @@ export interface AdminPlayerRecord {
   phone: string | null
   gender: string
   dataUsageConsent: boolean
+  marketingConsent: boolean
   createdAt: string
 }
 
 export interface AdminPlayerStatsResponse {
   totalPlayers: number
   dataUsageConsentCount: number
+  marketingConsentCount: number
 }
 
 export interface AdminPlayerListResponse {
@@ -24,4 +26,5 @@ export interface AdminPlayerListQuery {
   pageSize?: number
   search?: string
   dataUsageConsent?: boolean
+  marketingConsent?: boolean
 }

@@ -4,7 +4,7 @@ import { createEmptySession, readSession, saveSession, type Session } from '@/li
 const demoKey = 'sanyo-full-motion-demo-v2'
 const empty = () => createEmptySession({
   name: '', gender: '', phone: '',
-  privacyConsent: false, dataUsageConsent: false,
+  privacyConsent: false, dataUsageConsent: false, marketingConsent: false,
 })
 
 type State = {

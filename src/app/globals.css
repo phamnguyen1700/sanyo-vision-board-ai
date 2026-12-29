@@ -5694,10 +5694,10 @@ body:has(.fm-page) {
   align-self: center;
   display: grid;
   align-content: start;
-  gap: clamp(12px, 1.4cqw, 20px);
+  gap: 3cqw;
   width: 100%;
   aspect-ratio: 743 / 728;
-  padding: calc(17% + 15px) 11% 8%;
+  padding: 21% 11% 8%;
   border: 0;
   background: url("/info/Tick.png") center / 100% 100% no-repeat;
 }
@@ -5711,18 +5711,18 @@ body:has(.fm-page) {
 }
 .fm-info-consent {
   align-items: flex-start;
-  gap: 10px;
+  gap: 2cqw;
   color: var(--fm-ink);
-  font-size: clamp(13px, 1.2cqw, 17px);
-  line-height: 1.45;
+  font-size: min(3.65cqw + 2px, 18px);
+  line-height: 1.32;
 }
 .fm-info-consent strong {
   color: var(--fm-red);
   text-decoration: underline;
 }
 .fm-info-consent [role="checkbox"] {
-  width: 20px;
-  height: 20px;
+  width: min(4.8cqw, 19px);
+  height: min(4.8cqw, 19px);
   flex-shrink: 0;
 }
 .fm-info-form {
@@ -5999,17 +5999,17 @@ body:has(.fm-page) {
     transform: translateY(-30px) rotate(3deg);
     width: 480px;
     padding: 110px 52px 38px;
-    gap: 18px;
+    gap: 14px;
     justify-self: center;
   }
   .fm-screen#info .fm-info-consent {
-    font-size: 22px;
-    line-height: 1.45;
-    gap: 14px;
+    font-size: 17px;
+    line-height: 1.32;
+    gap: 10px;
   }
   .fm-screen#info .fm-info-consent [role="checkbox"] {
-    width: 28px;
-    height: 28px;
+    width: 23px;
+    height: 23px;
     flex-shrink: 0;
   }
   .fm-screen#info .fm-info-submit {
@@ -11185,6 +11185,7 @@ button.fm-image-state {
   gap: 18px;
 }
 .fm-info-policy-desktop {
+  container-type: inline-size;
   grid-column: 2;
   display: block;
 }
@@ -11411,8 +11412,6 @@ button.fm-image-state {
   object-fit: contain;
   object-position: center bottom;
   transform: translateX(-50%);
-  filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff)
-    drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff);
   pointer-events: none;
 }
 .fm-head-image-overlay__image {

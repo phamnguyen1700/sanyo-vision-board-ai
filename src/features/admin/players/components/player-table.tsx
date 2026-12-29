@@ -8,6 +8,7 @@ interface PlayerTableProps {
   rows: AdminPlayerRecord[]
   search: string
   dataUsageConsent: boolean | null
+  marketingConsent: boolean | null
   onSearchChange: (value: string) => void
   onClearFilters: () => void
   isLoading?: boolean
@@ -28,6 +29,7 @@ export function PlayerTable({
   rows,
   search,
   dataUsageConsent,
+  marketingConsent,
   onSearchChange,
   onClearFilters,
   isLoading = false,
@@ -41,6 +43,7 @@ export function PlayerTable({
     { key: 'phone', header: 'Số điện thoại', cell: (row) => row.phone ?? '—' },
     { key: 'gender', header: 'Giới tính', cell: (row) => row.gender === 'female' ? 'Nữ' : 'Nam' },
     { key: 'dataUsageConsent', header: 'Lưu trữ dữ liệu', cell: (row) => consentLabel(row.dataUsageConsent) },
+    { key: 'marketingConsent', header: 'Nhận quảng cáo', cell: (row) => consentLabel(row.marketingConsent) },
     { key: 'createdAt', header: 'Ngày tạo', cell: (row) => formatDate(row.createdAt) },
   ]
 
@@ -62,6 +65,7 @@ export function PlayerTable({
         <PlayerFilter
           search={search}
           dataUsageConsent={dataUsageConsent}
+          marketingConsent={marketingConsent}
           onClear={onClearFilters}
         />
       }

@@ -136,8 +136,8 @@ export function FullMotionFlow({
   async function ensureDraft(identity?: Identity) {
     if (demo || env.disableManifestApi) return undefined;
     if (session.playerId && !identity) return session.playerId;
-    const { name, gender, phone, dataUsageConsent } = identity ?? session.identity;
-    const profile = { name, gender, phone, dataUsageConsent };
+    const { name, gender, phone, dataUsageConsent, marketingConsent } = identity ?? session.identity;
+    const profile = { name, gender, phone, dataUsageConsent, marketingConsent };
     if (session.playerId) {
       await updateProfile.mutateAsync({ playerId: session.playerId, ...profile });
       return session.playerId;
@@ -292,7 +292,7 @@ export function FullMotionFlow({
       const value = answers[fullMotionScenes[page].id]?.trim();
       if (!data.ready || !value || (page === 2 && !vibe)) return;
       if (value.length > 2000)
-        return setError("Cau tra loi toi da 2.000 ky tu.");
+        return setError("Câu trả lời tối đa 2.000 ký tự.");
     }
     nextLock.current = true;
     if (page === 1) setStarting(true);
@@ -304,9 +304,7 @@ export function FullMotionFlow({
         }
         // Queue head extraction without holding the user on Info. The hook
         // keeps polling in the background while the journey continues.
-        if (!headExtraction.jobId) {
-          void headExtraction.submit().catch(() => undefined);
-        }
+        void headExtraction.submit(validatedIdentity.gender === "Nam" ? "male" : "female");
         await ensureDraft(validatedIdentity);
       } else if (page >= 2) {
         setPersistingAnswer(true);

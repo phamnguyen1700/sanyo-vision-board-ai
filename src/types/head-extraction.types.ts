@@ -1,3 +1,5 @@
+export type HeadGender = 'male' | 'female'
+
 export type HeadJobStatus =
   | 'idle'
   | 'submitting'
@@ -15,6 +17,7 @@ export type HeadJobResponse = {
 }
 
 export type HeadJobStatusResponse = {
+  gender?: HeadGender
   job_id: string
   status: Exclude<HeadJobStatus, 'idle' | 'submitting'>
   error?: string | null

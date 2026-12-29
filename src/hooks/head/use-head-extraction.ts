@@ -2,12 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { headExtractionService } from '@/services/head-extraction.service'
-import type { HeadJobStatus, HeadJobItemStatusResponse } from '@/types/head-extraction.types'
+import type { HeadGender, HeadJobStatus, HeadJobItemStatusResponse } from '@/types/head-extraction.types'
 
 const POLL_INTERVAL_MS = 2500
-const EMPTY_STICKER_URL =
-  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='
-
+const MAX_DOWNLOAD_ATTEMPTS = 3
 const TERMINAL_ITEM_STATUSES = new Set(['completed', 'failed', 'expired'])
 
 export function useHeadExtraction() {
@@ -19,29 +17,22 @@ export function useHeadExtraction() {
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const resultUrlsRef = useRef<string[]>([])
-  const fetchedIndexesRef = useRef(new Set<number>())
+  const requestId = useRef(0)
+  const submittedGender = useRef<HeadGender | null>(null)
 
   const revokeResults = useCallback(() => {
     resultUrlsRef.current.forEach(url => {
       if (url.startsWith('blob:')) URL.revokeObjectURL(url)
     })
     resultUrlsRef.current = []
-    fetchedIndexesRef.current.clear()
     setResultUrls([])
   }, [])
 
   const selectFiles = useCallback((nextFiles: File[]) => {
+    requestId.current++
+    submittedGender.current = null
     revokeResults()
     setFiles(nextFiles.slice(0, 3))
-    setJobId('')
-    setStatus('idle')
-    setItems([])
-    setError('')
-  }, [revokeResults])
-
-  const reset = useCallback(() => {
-    revokeResults()
-    setFiles([])
     setJobId('')
     setStatus('idle')
     setItems([])
@@ -49,102 +40,98 @@ export function useHeadExtraction() {
     setIsSubmitting(false)
   }, [revokeResults])
 
-  const submit = useCallback(async () => {
-    if (files.length !== 3 || isSubmitting) return
+  const reset = useCallback(() => selectFiles([]), [selectFiles])
+
+  const submit = useCallback(async (gender: HeadGender, force = false) => {
+    if (files.length !== 3) return
+    if (!force && submittedGender.current === gender && (jobId || isSubmitting)) return
+    const id = ++requestId.current
+    submittedGender.current = gender
     revokeResults()
+    setJobId('')
+    setItems([])
     setIsSubmitting(true)
     setError('')
     setStatus('submitting')
     try {
-      const response = await headExtractionService.submit(files)
+      const response = await headExtractionService.submit(files, gender)
+      if (id !== requestId.current) return
       setJobId(response.job_id)
       setStatus(response.status)
       setItems(response.items ?? [0, 1, 2].map(index => ({ index, status: response.status })))
-      return response.job_id
     } catch (cause) {
+      if (id !== requestId.current) return
       setStatus('failed')
       setError(cause instanceof Error ? cause.message : 'Không thể gửi ảnh lên máy chủ.')
-      throw cause
     } finally {
-      setIsSubmitting(false)
+      if (id === requestId.current) setIsSubmitting(false)
     }
-  }, [files, isSubmitting, revokeResults])
+  }, [files, jobId, isSubmitting, revokeResults])
+
+  const retry = useCallback(() => {
+    if (submittedGender.current && !isSubmitting) return submit(submittedGender.current, true)
+  }, [submit, isSubmitting])
 
   useEffect(() => {
     if (!jobId) return
+    const id = requestId.current
     let cancelled = false
+    const downloadAttempts = [0, 0, 0]
     let timer: number | undefined
+    const stale = () => cancelled || id !== requestId.current
 
     const poll = async () => {
       try {
         const response = await headExtractionService.getStatus(jobId)
-        if (cancelled) return
-        setStatus(response.status)
-        setItems(response.items ?? [])
-        if (response.error) setError(response.error)
-        const nextUrls = resultUrlsRef.current.slice()
-        const responseItems = response.items ?? []
-        const itemByIndex = new Map(responseItems.map(item => [item.index, item]))
-        const completedIndexes = responseItems
-          .filter(item => item.status === 'completed' && !fetchedIndexesRef.current.has(item.index))
-          .map(item => item.index)
-
-        await Promise.all(completedIndexes.map(async index => {
-          try {
-            const blob = await headExtractionService.getResult(jobId, index)
-            nextUrls[index] = URL.createObjectURL(blob)
-          } catch {
-            nextUrls[index] = EMPTY_STICKER_URL
-          } finally {
-            fetchedIndexesRef.current.add(index)
+        if (stale()) return
+        const batch = response.items ?? []
+        const terminal = TERMINAL_ITEM_STATUSES.has(response.status)
+        const nextItems = await Promise.all([0, 1, 2].map(async (index): Promise<HeadJobItemStatusResponse> => {
+          const item = batch.find(value => value.index === index)
+          if (!item || (terminal && !TERMINAL_ITEM_STATUSES.has(item.status))) {
+            return { index, status: terminal ? 'failed' : response.status }
           }
+          if (item.status === 'completed' && !resultUrlsRef.current[index]) {
+            try {
+              const blob = await headExtractionService.getResult(jobId, index)
+              if (!stale()) resultUrlsRef.current[index] = URL.createObjectURL(blob)
+            } catch {
+              downloadAttempts[index]++
+              return { index, status: downloadAttempts[index] < MAX_DOWNLOAD_ATTEMPTS ? 'processing' : 'failed' }
+            }
+          }
+          return item
         }))
-
-        for (let index = 0; index < 3; index += 1) {
-          const item = itemByIndex.get(index)
-          if (item && (item.status === 'failed' || item.status === 'expired')) {
-            nextUrls[index] = EMPTY_STICKER_URL
-          }
-          if (!item && (response.status === 'failed' || response.status === 'expired')) {
-            nextUrls[index] = EMPTY_STICKER_URL
-          }
-        }
-
-        if (cancelled) return
-        resultUrlsRef.current = nextUrls
-        setResultUrls(nextUrls)
-
-        const allItemsTerminal = [0, 1, 2].every(index => {
-          const item = itemByIndex.get(index)
-          return item ? TERMINAL_ITEM_STATUSES.has(item.status) : response.status === 'failed' || response.status === 'expired'
-        })
-        if (allItemsTerminal && nextUrls.filter(Boolean).length === 3) return
+        if (stale()) return
+        setResultUrls([...resultUrlsRef.current])
+        setItems(nextItems)
+        const done = nextItems.every(item => TERMINAL_ITEM_STATUSES.has(item.status))
+        const allFailed = done && !resultUrlsRef.current.some(Boolean)
+        if (done) setStatus(allFailed ? 'failed' : 'completed')
+        else setStatus(terminal ? 'processing' : response.status)
+        if (response.error) setError(response.error)
+        if (done) return
       } catch (cause) {
-        if (!cancelled) {
+        if (!stale()) {
           setStatus('failed')
           setError(cause instanceof Error ? cause.message : 'Không thể kiểm tra trạng thái ảnh.')
         }
         return
       }
-      if (!cancelled) timer = window.setTimeout(() => void poll(), POLL_INTERVAL_MS)
+      if (!stale()) timer = window.setTimeout(() => void poll(), POLL_INTERVAL_MS)
     }
 
     timer = window.setTimeout(() => void poll(), POLL_INTERVAL_MS)
     return () => {
       cancelled = true
-      if (timer !== undefined) window.clearTimeout(timer)
+      window.clearTimeout(timer)
     }
   }, [jobId])
 
-  useEffect(() => () => revokeResults(), [revokeResults])
-
-  const completed =
-    resultUrls.length === 3 &&
-    resultUrls.every(Boolean) &&
-    [0, 1, 2].every(index => {
-      const item = items.find(value => value.index === index)
-      return item ? TERMINAL_ITEM_STATUSES.has(item.status) : false
-    })
+  useEffect(() => () => {
+    requestId.current++
+    revokeResults()
+  }, [revokeResults])
 
   return {
     files,
@@ -154,11 +141,11 @@ export function useHeadExtraction() {
     resultUrls,
     error,
     isSubmitting,
-    isPending: status === 'submitting' || status === 'queued' || status === 'processing' || (status === 'completed' && !completed),
-    isComplete: completed,
+    isPending: status === 'submitting' || status === 'queued' || status === 'processing',
+    isComplete: status === 'completed' && resultUrls.some(Boolean),
     selectFiles,
     reset,
     submit,
-    retry: submit,
+    retry,
   }
 }

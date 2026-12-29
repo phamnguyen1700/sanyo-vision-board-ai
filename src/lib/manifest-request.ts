@@ -37,6 +37,7 @@ export function buildManifestRequest(
     phone: session.identity.phone,
     gender: session.identity.gender,
     dataUsageConsent: session.identity.dataUsageConsent,
+    marketingConsent: session.identity.marketingConsent,
     answers,
   }
 }

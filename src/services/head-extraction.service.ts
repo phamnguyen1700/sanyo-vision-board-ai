@@ -1,7 +1,7 @@
 import axios from 'axios'
 import { env } from '@/config/env.config'
 import { endpoints } from '@/config/endpoints.config'
-import type { HeadJobResponse, HeadJobStatusResponse } from '@/types/head-extraction.types'
+import type { HeadGender, HeadJobResponse, HeadJobStatusResponse } from '@/types/head-extraction.types'
 
 const headClient = axios.create({
   baseURL: env.headApiBaseUrl,
@@ -9,9 +9,10 @@ const headClient = axios.create({
 })
 
 export const headExtractionService = {
-  async submit(files: File[]) {
+  async submit(files: File[], gender: HeadGender) {
     const form = new FormData()
     files.forEach(file => form.append('images', file))
+    form.append('gender', gender)
     const response = await headClient.post<HeadJobResponse>(`${endpoints.head.jobs}/batch`, form)
     return response.data
   },

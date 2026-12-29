@@ -14,6 +14,7 @@ export type Identity = {
   phone: string;
   privacyConsent: boolean;
   dataUsageConsent: boolean;
+  marketingConsent: boolean;
 };
 
 export type Session = {
@@ -35,6 +36,7 @@ const storedSessionSchema = z.object({
     gender: z.string(),
     privacyConsent: z.boolean().default(false),
     dataUsageConsent: z.boolean().default(false),
+    marketingConsent: z.boolean().default(false),
   }),
   answers: z.record(
     z.string(),
