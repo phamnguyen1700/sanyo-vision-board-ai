@@ -102,12 +102,11 @@ export function FullMotionFlow({
   const vibeIndex = data.vibes.findIndex((v) => v.id === answers.vibe);
   const blocked =
     moving ||
-    starting ||
     result.pending ||
     createDraft.isPending ||
     updateProfile.isPending ||
-    persistingAnswer ||
-    headExtraction.isSubmitting;
+    persistingAnswer;
+  const infoBlocked = blocked || starting;
 
   useEffect(() => {
     const hasUnsavedHeadFiles = page === 1 && headExtraction.files.length > 0 && !headExtraction.jobId;
@@ -381,7 +380,7 @@ export function FullMotionFlow({
             error={error}
             headImages={headExtraction.files}
             onHeadImagesChange={headExtraction.selectFiles}
-            blocked={blocked}
+            blocked={infoBlocked}
             starting={starting}
           />
         </div>
