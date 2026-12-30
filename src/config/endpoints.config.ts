@@ -45,12 +45,6 @@ export const endpoints = {
     visionBoardPresign: (id: string) => `/players/${id}/vision-board/presign`,
     visionBoardComplete: (id: string) => `/players/${id}/vision-board/complete`,
   },
-  head: {
-    jobs: '/head/jobs',
-    status: (jobId: string) => `/head/jobs/${jobId}`,
-    result: (jobId: string) => `/head/jobs/${jobId}/result`,
-    itemResult: (jobId: string, index: number) => `/head/jobs/${jobId}/items/${index}/result`,
-  },
   questions: {
     list: '/admin/questions',
     detail: (id: string) => `/admin/questions/${id}`,

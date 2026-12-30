@@ -24,7 +24,7 @@ import { FullMotionQuestions } from "../questions";
 import { FullMotionReview } from "../review";
 import { FullMotionResult } from "../result";
 import { ManifestLoadingOverlay, type ManifestLoadingOverlayHandle } from "../manifest-loading/manifest-loading-overlay";
-import { useHeadExtraction } from "@/hooks/head/use-head-extraction";
+import { useHeadCutoutBatch } from "@/features/face-cutout/hooks/use-head-cutout-batch";
 
 const anchors = [
   "top",
@@ -65,7 +65,7 @@ export function FullMotionFlow({
   const [moving, setMoving] = useState(false);
   const [starting, setStarting] = useState(false);
   const [manifestLoadingVisible, setManifestLoadingVisible] = useState(false);
-  const headExtraction = useHeadExtraction();
+  const headExtraction = useHeadCutoutBatch();
   const updateProfile = useUpdatePlayerProfile();
   const manifestLoadingVideo = useRef<ManifestLoadingOverlayHandle>(null);
   const manifestStartTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -304,14 +304,9 @@ export function FullMotionFlow({
           setError("Bạn ơi, hãy chọn ảnh chân dung trước khi bắt đầu nhé.");
           return;
         }
-        // Queue head extraction without holding the user on Info. The hook
-        // keeps polling in the background while the journey continues.
-        const selectedGender = validatedIdentity.gender === "Nam"
-          ? "male"
-          : validatedIdentity.gender === "Khác"
-            ? "other"
-            : "female";
-        void headExtraction.submit(selectedGender);
+        // Start local head cutout without holding the user on Info. The batch
+        // continues sequentially in the background while the journey moves on.
+        void headExtraction.submit();
         // Do not keep the user on the Start button while the draft request
         // completes. Reuse the same promise when the first answer is saved.
         draftPromise.current = ensureDraft(validatedIdentity);

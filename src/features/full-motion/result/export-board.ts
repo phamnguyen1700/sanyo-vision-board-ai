@@ -1,5 +1,3 @@
-import { drawOutlinedHead } from './outlined-head'
-
 // Use the rendered centers and cumulative rotations so exported frames follow the CSS collage.
 type ExportBoardOptions = {
   padding?: number
@@ -69,13 +67,7 @@ export async function exportBoard(
     ctx.beginPath()
     ctx.roundRect(-w / 2, -h / 2, w, h, parseFloat(style.borderRadius) || 0)
     const image = sources.get(element)
-    if (image && element.classList.contains('fm-head-image-overlay__image')) {
-      const head = document.createElement('canvas')
-      head.width = w * 2
-      head.height = h * 2
-      drawOutlinedHead(head, image)
-      ctx.drawImage(head, -w / 2, -h / 2, w, h)
-    } else if (image) {
+    if (image) {
       ctx.clip()
       if (element.classList.contains('fm-result-board-overlay')) {
         const points = style.clipPath.match(/[-\d.]+%\s+[-\d.]+%/g)

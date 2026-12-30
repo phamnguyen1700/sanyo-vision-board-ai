@@ -1,17 +1,14 @@
-import { useRef } from 'react'
-import { drawOutlinedHead } from '../outlined-head'
-import type { HeadJobStatus } from '@/types/head-extraction.types'
+import type { FaceCutoutBatchStatus } from '@/features/face-cutout/types'
 
 type Props = {
   src: string
-  status: HeadJobStatus
+  status: FaceCutoutBatchStatus
   error?: string
   className?: string
   decorative?: boolean
 }
 
 export function HeadImageOverlay({ src, status, error, className = '', decorative = false }: Props) {
-  const preview = useRef<HTMLCanvasElement>(null)
   if (decorative && status !== 'completed') return null
 
   if (status === 'completed' && src) {
@@ -22,22 +19,6 @@ export function HeadImageOverlay({ src, status, error, className = '', decorativ
           src={src}
           alt=""
           aria-hidden="true"
-          style={{ opacity: 0 }}
-          onLoad={({ currentTarget: image }) => {
-            const canvas = preview.current
-            if (!canvas) return
-            const scale = 512 / Math.max(image.naturalWidth, image.naturalHeight)
-            canvas.width = Math.max(1, Math.round(image.naturalWidth * scale))
-            canvas.height = Math.max(1, Math.round(image.naturalHeight * scale))
-            drawOutlinedHead(canvas, image)
-          }}
-        />
-        <canvas
-          key={src}
-          ref={preview}
-          className="fm-head-image-overlay__image"
-          aria-hidden="true"
-          style={{ position: 'absolute', inset: 0 }}
         />
       </span>
     )

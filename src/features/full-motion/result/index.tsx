@@ -15,14 +15,14 @@ import { TiltCard } from "@/components/motion/tilt-card";
 import { ZoomCard } from "@/components/motion/zoom-card";
 import { env } from "@/config/env.config";
 import { useVisionBoardArtifact } from "@/hooks/player";
-import type { useHeadExtraction } from "@/hooks/head/use-head-extraction";
+import type { useHeadCutoutBatch } from "@/features/face-cutout/hooks/use-head-cutout-batch";
 import { HeadImageOverlay } from "./components/head-image-overlay";
 
 type Props = {
   vibe: VibeCard;
   playerName: string;
   result: ReturnType<typeof useManifest>;
-  headExtraction: ReturnType<typeof useHeadExtraction>;
+  headExtraction: ReturnType<typeof useHeadCutoutBatch>;
   answers: string[];
   quoteSeed: string;
   onBack: () => void;
