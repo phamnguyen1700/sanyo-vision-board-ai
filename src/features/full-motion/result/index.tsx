@@ -203,6 +203,28 @@ export function FullMotionResult({
         setSharePhase("loading");
       }
 
+      // Share the public Vision Board link on every platform. Mobile native
+      // file sharing drops the caption in Facebook, so do not compose/download
+      // a PNG before opening the Facebook sharer.
+      if (action === "share") {
+        if (!artifact.shareId) throw new Error("Vision Board share is not ready");
+        const shareUrl = `${env.shareBaseUrl}/${artifact.shareId}`;
+        const facebookUrl = new URL("https://www.facebook.com/sharer/sharer.php");
+        facebookUrl.searchParams.set("u", shareUrl);
+        facebookUrl.searchParams.set("quote", VISION_BOARD_SHARE_CAPTION);
+        const facebookWindow = window.open(
+          facebookUrl.toString(),
+          "_blank",
+          "noopener,noreferrer",
+        );
+        if (!facebookWindow) {
+          setMessage("Khong mo duoc Facebook. Hay cho phep popup roi thu lai.");
+          return;
+        }
+        setMessage("Da tao anh Vision Board va mo Facebook.");
+        return;
+      }
+
       const safeName = (playerName.trim() || "vision-board").replace(
         /[<>:"/\\|?*\u0000-\u001F]/g,
         "-",
