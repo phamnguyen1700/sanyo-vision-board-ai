@@ -12181,8 +12181,8 @@ body figcaption {
 .fm-result-board .fm-result-quote {
   z-index: 4;
   top: calc(76% - 10px);
-  left: calc(18.5% - 10px);
-  width: calc(17% + 5px);
+  left: calc(17.5% - 10px);
+  width: calc(18% + 5px);
   font-size: clamp(9px, 1.7cqw, 22px);
   line-height: 1.15;
 }

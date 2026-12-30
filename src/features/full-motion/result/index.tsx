@@ -137,8 +137,8 @@ export function FullMotionResult({
     compose: composeBoard,
   });
   const artifactImageReady = artifact.imageReady;
-  const artifactBlocked = !artifact.isReady;
-  const actionDisabled = saving || pending || imagesPending || artifactBlocked;
+  // Keep result actions usable even when an image/head extraction failed.
+  const actionDisabled = saving;
 
   useEffect(() => {
     setSecondsPassed(0);
@@ -175,7 +175,7 @@ export function FullMotionResult({
   }
 
   async function act(action: "download" | "copy" | "share") {
-    if (!board.current || saving || actionLock.current || artifactBlocked)
+    if (!board.current || saving || actionLock.current)
       return;
     actionLock.current = true;
     setSaving(true);
@@ -251,7 +251,12 @@ export function FullMotionResult({
           "noopener,noreferrer",
         );
         if (!facebookWindow) {
-          window.location.assign(facebookUrl.toString());
+          // Never navigate the current result page as a fallback. Some
+          // browsers return null for a popup opened with `noopener` even
+          // though the new tab was created; redirecting here would therefore
+          // open Facebook twice (new tab + current tab).
+          setMessage("Khong mo duoc tab Facebook. Hay cho phep popup roi thu lai.");
+          return;
         }
         setMessage("Đã tạo ảnh Vision Board và mở Facebook.");
       } else {
@@ -397,7 +402,9 @@ export function FullMotionResult({
         <CommonButton
           className="fm-result-action fm-result-action--replay"
           variant="outline"
-          disabled={actionDisabled}
+          // Replay must remain available even when head extraction failed or
+          // the result image is still unavailable.
+          disabled={saving}
           onClick={onReplay}
         >
           CHƠI LẠI
@@ -417,7 +424,7 @@ export function FullMotionResult({
         <CommonButton
           className="fm-result-action fm-result-action--share"
           variant="primary"
-          disabled={actionDisabled || hasImageError}
+          disabled={actionDisabled}
           loading={sharePhase === "loading"}
           loadingText="ĐANG CHUẨN BỊ..."
           onClick={() => act("share")}
@@ -459,14 +466,13 @@ export function FullMotionResult({
       <div className="fm-result-actions fm-result-actions--legacy">
         <CommonButton
           variant="outline"
-          disabled={actionDisabled}
           onClick={onBack}
           icon={<ArrowLeft />}
           iconPosition="start"
         >
           Xem lại
         </CommonButton>
-        {hasImageError ? (
+        {actionDisabled && hasImageError ? (
           <CommonButton onClick={retryImages}>
             Thử lại
           </CommonButton>
@@ -497,7 +503,7 @@ export function FullMotionResult({
         )}
         <CommonButton
           variant="outline"
-          disabled={actionDisabled}
+          disabled={saving}
           onClick={onReplay}
           icon={<RotateCcw />}
         >

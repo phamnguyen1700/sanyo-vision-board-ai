@@ -70,6 +70,7 @@ export function FullMotionFlow({
   const updateProfile = useUpdatePlayerProfile();
   const manifestLoadingVideo = useRef<ManifestLoadingOverlayHandle>(null);
   const manifestStartTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const draftPromise = useRef<Promise<string | undefined> | null>(null);
   const manifestLoadingVideoUrl = env.manifestLoadingVideoUrl;
   const manifestLoadingMobileVideoUrl = env.manifestLoadingMobileVideoUrl;
   const editing = session.editingTopicId;
@@ -103,10 +104,12 @@ export function FullMotionFlow({
   const blocked =
     moving ||
     result.pending ||
-    createDraft.isPending ||
-    updateProfile.isPending ||
     persistingAnswer;
-  const infoBlocked = blocked || starting;
+  // Draft/profile mutations run in the background while the journey moves
+  // from Info to Vibe. They must only block the Info submit button; otherwise
+  // a slow draft request makes the Vibe "Bật mí tiếp" button appear to do
+  // nothing until the page is reloaded.
+  const infoBlocked = blocked || createDraft.isPending || updateProfile.isPending || starting;
 
   useEffect(() => {
     const hasUnsavedHeadFiles = page === 1 && headExtraction.files.length > 0 && !headExtraction.jobId;
@@ -135,6 +138,7 @@ export function FullMotionFlow({
 
   async function ensureDraft(identity?: Identity) {
     if (demo || env.disableManifestApi) return undefined;
+    if (!identity && draftPromise.current) return draftPromise.current;
     if (session.playerId && !identity) return session.playerId;
     const { name, gender, phone, dataUsageConsent, marketingConsent } = identity ?? session.identity;
     const profile = { name, gender, phone, dataUsageConsent, marketingConsent };
@@ -310,7 +314,12 @@ export function FullMotionFlow({
             ? "other"
             : "female";
         void headExtraction.submit(selectedGender);
-        await ensureDraft(validatedIdentity);
+        // Do not keep the user on the Start button while the draft request
+        // completes. Reuse the same promise when the first answer is saved.
+        draftPromise.current = ensureDraft(validatedIdentity);
+        void draftPromise.current.catch(() => undefined);
+        go(editing ? 7 : page + 1);
+        return;
       } else if (page >= 2) {
         setPersistingAnswer(true);
         const playerId = await ensureDraft();
