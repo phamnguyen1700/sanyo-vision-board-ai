@@ -63,7 +63,6 @@ export function FullMotionFlow({
   const persistedAnswers = useRef<Record<string, string>>({});
   const [error, setError] = useState("");
   const [moving, setMoving] = useState(false);
-  const [persistingAnswer, setPersistingAnswer] = useState(false);
   const [starting, setStarting] = useState(false);
   const [manifestLoadingVisible, setManifestLoadingVisible] = useState(false);
   const headExtraction = useHeadExtraction();
@@ -103,8 +102,7 @@ export function FullMotionFlow({
   const vibeIndex = data.vibes.findIndex((v) => v.id === answers.vibe);
   const blocked =
     moving ||
-    result.pending ||
-    persistingAnswer;
+    result.pending;
   // Draft/profile mutations run in the background while the journey moves
   // from Info to Vibe. They must only block the Info submit button; otherwise
   // a slow draft request makes the Vibe "Bật mí tiếp" button appear to do
@@ -321,9 +319,17 @@ export function FullMotionFlow({
         go(editing ? 7 : page + 1);
         return;
       } else if (page >= 2) {
-        setPersistingAnswer(true);
-        const playerId = await ensureDraft();
-        if (playerId) await persistAnswer(page, playerId);
+        // Do not hold navigation on a slow draft/answer request. The draft
+        // promise is shared and the answer is persisted in the background;
+        // finalization re-syncs every answer before creating the manifest.
+        void (async () => {
+          try {
+            const playerId = await ensureDraft();
+            if (playerId) await persistAnswer(page, playerId);
+          } catch {
+            setError("Chua luu duoc cau tra loi. Ban co the thu lai o buoc cuoi.");
+          }
+        })();
       }
       go(editing ? 7 : page + 1);
     } catch {
@@ -331,7 +337,6 @@ export function FullMotionFlow({
         ? "Chưa lưu được thông tin. Bạn thử lại nhé!"
         : "Chưa lưu được câu trả lời. Bạn thử lại nhé!");
     } finally {
-      setPersistingAnswer(false);
       setStarting(false);
       nextLock.current = false;
     }
