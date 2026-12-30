@@ -31,6 +31,14 @@ export function useManifest(session: Session, ordered: Question[], demo: boolean
       update({ activeScreenId: 'result', manifestPhase: 'result' })
       return
     }
+
+    // Move to Result immediately. The manifest request can take several
+    // seconds while answers are synchronized and images are queued. Keeping
+    // manifestPhase unset during that work makes getResumeScreen() resolve
+    // back to Review, which is especially visible on mobile behind the
+    // loading overlay.
+    update({ activeScreenId: 'result', manifestPhase: 'result' })
+
     if (session.playerId || demo) {
       if (session.playerId && !demo) {
         lock.current = true
@@ -52,7 +60,6 @@ export function useManifest(session: Session, ordered: Question[], demo: boolean
           })
           setCreated(finalized)
           void restored.refetch()
-          update({ activeScreenId: 'result', manifestPhase: 'result' })
         } catch {
           update({ activeScreenId: 'result' })
         } finally {
@@ -64,7 +71,6 @@ export function useManifest(session: Session, ordered: Question[], demo: boolean
       return
     }
     lock.current = true
-    update({ activeScreenId: 'result' })
     try {
       const result = await submit.mutateAsync(buildManifestRequest(session, scenes, ordered))
       setCreated(result)

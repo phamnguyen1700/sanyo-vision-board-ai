@@ -98,10 +98,13 @@ export function FullMotionResult({
   );
   const missingFiles = active && !pending && !hasSavedBoard &&
     headExtraction.status === "idle" && headExtraction.files.length !== 3;
+  // A failed/expired head job is terminal too. Do not use isComplete here:
+  // that flag requires downloaded result images, so a failed job would keep
+  // the action buttons locked forever.
+  const headImagesPending = headExtraction.isSubmitting || headExtraction.isPending;
   const imagesPending = !hasSavedBoard && (
-    slots.slice(1).some((slot) => slot.loading) || !headExtraction.isComplete
+    slots.slice(1).some((slot) => slot.loading) || headImagesPending
   );
-  const hasImageError = failed || headFailed;
   function retryImages() {
     if (headFailed) void headExtraction.retry();
     if (failed) void result.retry();
@@ -133,12 +136,15 @@ export function FullMotionResult({
   const artifact = useVisionBoardArtifact({
     playerId: result.playerId,
     existing: result.visionBoard,
-    enabled: active && !pending && !failed && !imagesPending,
+    // Compose even when one source image failed so the board remains
+    // downloadable with its error placeholder.
+    enabled: active && !pending && !imagesPending,
     compose: composeBoard,
   });
   const artifactImageReady = artifact.imageReady;
-  // Keep result actions usable even when an image/head extraction failed.
-  const actionDisabled = saving;
+  // Lock actions while manifest/images/artifact are still loading. Terminal
+  // success and failure both unlock the actions.
+  const actionDisabled = saving || pending || imagesPending || artifact.isBusy;
 
   useEffect(() => {
     setSecondsPassed(0);
@@ -426,7 +432,7 @@ export function FullMotionResult({
           variant="outline"
           // Replay must remain available even when head extraction failed or
           // the result image is still unavailable.
-          disabled={saving}
+          disabled={actionDisabled}
           onClick={onReplay}
         >
           CHƠI LẠI
@@ -494,12 +500,7 @@ export function FullMotionResult({
         >
           Xem lại
         </CommonButton>
-        {actionDisabled && hasImageError ? (
-          <CommonButton onClick={retryImages}>
-            Thử lại
-          </CommonButton>
-        ) : (
-          <>
+        <>
             <CommonButton
               disabled={actionDisabled}
               onClick={() => act("download")}
@@ -516,16 +517,16 @@ export function FullMotionResult({
             </CommonButton>
             <CommonButton
               variant="outline"
+              disabled={actionDisabled}
               onClick={() => act("copy")}
               icon={<Copy />}
             >
               Sao chép link
             </CommonButton>
-          </>
-        )}
+        </>
         <CommonButton
           variant="outline"
-          disabled={saving}
+          disabled={actionDisabled}
           onClick={onReplay}
           icon={<RotateCcw />}
         >
