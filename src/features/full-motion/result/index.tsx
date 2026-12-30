@@ -231,7 +231,7 @@ export function FullMotionResult({
       );
       const file = await getArtifactFile(`${safeName} - sanyomatnifest27.png`);
 
-      if (action === "share") {
+      if (false) {
         if (isMobile) {
           const files = [file];
           if (
