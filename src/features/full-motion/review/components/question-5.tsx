@@ -16,7 +16,7 @@ export function FullMotionReviewQuestion5({ question, selectedAnswer }: Props) {
   return (
     <article className="fm-review-q5" aria-label={`Kỹ năng muốn học: ${answerText}`}>
       <img className="fm-review-q5-journal" src="/review/review-q5/so-tay-sticker-archive.png" alt="" aria-hidden="true" />
-      <img className="fm-review-q5-ticket" src="/review/review-q5/ve-may-bay.png" alt="" aria-hidden="true" />
+      <img className="fm-review-q5-ticket fm-review-ambient-tilt" src="/review/review-q5/ve-may-bay.png" alt="" aria-hidden="true" />
       <p className="fm-review-q5-answer">{answerText}</p>
       <span className="fm-review-q5-banner">KỸ NĂNG MỚI</span>
     </article>

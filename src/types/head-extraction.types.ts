@@ -1,4 +1,4 @@
-export type HeadGender = 'male' | 'female'
+export type HeadGender = 'male' | 'female' | 'other'
 
 export type HeadJobStatus =
   | 'idle'

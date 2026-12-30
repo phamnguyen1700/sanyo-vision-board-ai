@@ -304,7 +304,12 @@ export function FullMotionFlow({
         }
         // Queue head extraction without holding the user on Info. The hook
         // keeps polling in the background while the journey continues.
-        void headExtraction.submit(validatedIdentity.gender === "Nam" ? "male" : "female");
+        const selectedGender = validatedIdentity.gender === "Nam"
+          ? "male"
+          : validatedIdentity.gender === "Khác"
+            ? "other"
+            : "female";
+        void headExtraction.submit(selectedGender);
         await ensureDraft(validatedIdentity);
       } else if (page >= 2) {
         setPersistingAnswer(true);

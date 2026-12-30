@@ -41,7 +41,7 @@ export function PlayerTable({
   const columns: SearchableTableColumn<AdminPlayerRecord>[] = [
     { key: 'name', header: 'Tên', cell: (row) => <span className="cms-player-name" title={row.name}>{row.name}</span> },
     { key: 'phone', header: 'Số điện thoại', cell: (row) => row.phone ?? '—' },
-    { key: 'gender', header: 'Giới tính', cell: (row) => row.gender === 'female' ? 'Nữ' : 'Nam' },
+    { key: 'gender', header: 'Giới tính', cell: (row) => row.gender === 'female' ? 'Nữ' : row.gender === 'other' ? 'Khác' : 'Nam' },
     { key: 'dataUsageConsent', header: 'Lưu trữ dữ liệu', cell: (row) => consentLabel(row.dataUsageConsent) },
     { key: 'marketingConsent', header: 'Nhận quảng cáo', cell: (row) => consentLabel(row.marketingConsent) },
     { key: 'createdAt', header: 'Ngày tạo', cell: (row) => formatDate(row.createdAt) },

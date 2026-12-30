@@ -22,7 +22,7 @@ export function FullMotionInfoForm({
         <span>1. Bạn ơi, cho SANYO xin bí danh nha!</span>
         <input
           name="name"
-          maxLength={160}
+          maxLength={24}
           value={identity.name}
           onChange={(e) => onChange({ name: e.target.value })}
           type="text"
@@ -41,10 +41,11 @@ export function FullMotionInfoForm({
           required
         >
           <option value="" disabled>
-            Nam/Nữ
+            Chọn giới tính của bạn
           </option>
           <option value="Nữ">Nữ</option>
           <option value="Nam">Nam</option>
+          <option value="Khác">Khác</option>
         </select>
       </label>
 

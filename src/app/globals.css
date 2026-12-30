@@ -4377,6 +4377,27 @@ button:disabled {
   margin-top: 24px;
   pointer-events: auto;
 }
+.fm-review-frame--idle .fm-review-ambient-tilt {
+  transform-origin: center center;
+  animation: fm-home-ambient-tilt 2.8s steps(1, end) infinite;
+}
+.fm-review-frame--idle .fm-review-manifest-button {
+  animation: fm-review-ambient-pulse 1s steps(1, end) infinite;
+}
+@keyframes fm-review-ambient-pulse {
+  0%,
+  39% {
+    scale: 1;
+  }
+  40%,
+  59% {
+    scale: 1.15;
+  }
+  60%,
+  100% {
+    scale: 1;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .fm-viewport {
     scroll-behavior: auto;

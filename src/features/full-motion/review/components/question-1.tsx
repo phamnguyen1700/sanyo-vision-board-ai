@@ -48,7 +48,7 @@ export function FullMotionReviewQuestion1({ item, slotIndex = 0 }: { item?: Vibe
           </div>
         </div>
       </div>
-      <img className="fm-review-q1-wind" src="/home/assets/gio.png" alt="" aria-hidden="true" />
+      <img className="fm-review-q1-wind fm-review-ambient-tilt" src="/home/assets/gio.png" alt="" aria-hidden="true" />
     </div>
   )
 }

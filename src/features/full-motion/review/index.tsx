@@ -88,7 +88,7 @@ export function FullMotionReview({ active = false, vibe, vibeIndex = 0, answers,
             <FullMotionReviewText />
             <div className="fm-review-actions">
               <CommonButton onClick={onBack} variant="outline" icon={<ArrowLeft />} iconPosition="start">Quay lại</CommonButton>
-              <CommonButton onClick={onManifest} variant="primary" icon={<ArrowRight />}>Manifest Vision Board của tôi</CommonButton>
+              <CommonButton className="fm-review-manifest-button" onClick={onManifest} variant="primary" icon={<ArrowRight />}>Manifest Vision Board của tôi</CommonButton>
             </div>
           </div>
         </div>
