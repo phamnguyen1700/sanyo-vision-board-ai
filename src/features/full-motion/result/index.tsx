@@ -205,6 +205,11 @@ export function FullMotionResult({
           setSharePhase("copied-two-lines");
           await copyText(VISION_BOARD_SHARE_CAPTION);
           await wait(SHARE_THANKS_DELAY_MS);
+        } else {
+          // Mobile Facebook turns the `quote` parameter into a quoted-share
+          // post. Copy the caption instead so the user can paste it into a
+          // normal post after Facebook opens.
+          await copyText(VISION_BOARD_SHARE_CAPTION);
         }
         setSharePhase("loading");
       }
@@ -217,7 +222,6 @@ export function FullMotionResult({
         const shareUrl = `${env.shareBaseUrl}/${artifact.shareId}`;
         const facebookUrl = new URL("https://www.facebook.com/sharer/sharer.php");
         facebookUrl.searchParams.set("u", shareUrl);
-        facebookUrl.searchParams.set("quote", VISION_BOARD_SHARE_CAPTION);
         const facebookWindow = window.open(
           facebookUrl.toString(),
           "_blank",
