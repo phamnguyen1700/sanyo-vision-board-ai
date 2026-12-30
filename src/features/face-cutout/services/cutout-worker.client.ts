@@ -33,7 +33,7 @@ function getWorker() {
   if (typeof Worker === 'undefined') throw new Error('Web Worker is not supported in this browser.')
   if (worker) return worker
 
-  const nextWorker = new Worker('/face-cutout.worker.js?v=20261231-hybrid-face-hair-head-limit')
+  const nextWorker = new Worker('/face-cutout.worker.js?v=20261231-crop-coordinates')
   nextWorker.onmessage = (event: MessageEvent<WorkerResponse>) => {
     const response = event.data
     const request = pending.get(response.id)

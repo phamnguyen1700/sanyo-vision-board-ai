@@ -321,16 +321,20 @@ function getCanvasBounds(bounds, outputWidth, outputHeight) {
   }
 }
 
-function renderCutout(source, selectedMask, sourceRect, outputWidth, outputHeight) {
+function renderCutout(source, selectedMask, crop, maskWidth, maskHeight) {
+  const { width: outputWidth, height: outputHeight } = selectedMask
   const selectedImage = createCanvas(outputWidth, outputHeight)
   const selectedImageContext = selectedImage.getContext('2d')
   if (!selectedImageContext) throw new Error('Unable to create the selected image.')
+  // Crop bounds are in mask pixels. drawImage samples the original bitmap.
+  const sourceScaleX = source.width / maskWidth
+  const sourceScaleY = source.height / maskHeight
   selectedImageContext.drawImage(
     source,
-    sourceRect.left,
-    sourceRect.top,
-    sourceRect.right - sourceRect.left,
-    sourceRect.bottom - sourceRect.top,
+    crop.left * sourceScaleX,
+    crop.top * sourceScaleY,
+    (crop.right - crop.left) * sourceScaleX,
+    (crop.bottom - crop.top) * sourceScaleY,
     0,
     0,
     outputWidth,
@@ -430,8 +434,8 @@ async function processImage(request) {
       image,
       croppedCanvas,
       crop,
-      croppedCanvas.width,
-      croppedCanvas.height,
+      outputWidth,
+      outputHeight,
     )
     const blob = await cutoutCanvas.convertToBlob({ type: 'image/png' })
     return {
