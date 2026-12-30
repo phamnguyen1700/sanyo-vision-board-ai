@@ -9,7 +9,6 @@ import type {
   PlayerImageQueueItem,
   PlayerImageResponse,
   PlayerManifestFinalizeRequest,
-  PlayerManifestRequest,
   PlayerResponse,
 } from '@/types/player.types'
 import type {
@@ -33,10 +32,6 @@ export const playerService = {
   },
   finalize: async (playerId: string, payload: PlayerManifestFinalizeRequest) => {
     const response = await apiClient.post<PlayerResponse>(endpoints.players.finalize(playerId), payload)
-    return response.data
-  },
-  manifest: async (payload: PlayerManifestRequest) => {
-    const response = await apiClient.post<PlayerResponse>(endpoints.players.manifest, payload)
     return response.data
   },
   get: async (playerId: string, signal?: AbortSignal) => {

@@ -1,21 +1,18 @@
+import type { PlayerVisionBoard } from '@/types/share.types'
+
 export type PlayerManifestAnswerInput = {
   questionCode: string
   values: string[]
   customText?: string
 }
 
-export type PlayerManifestRequest = {
+export type PlayerDraftRequest = {
   name: string
   phone: string
   gender: string
   dataUsageConsent: boolean
   marketingConsent: boolean
-  answers: PlayerManifestAnswerInput[]
 }
-
-import type { PlayerVisionBoard } from '@/types/share.types'
-
-export type PlayerDraftRequest = Omit<PlayerManifestRequest, 'answers'>
 
 export type PlayerDraftResponse = {
   id: string

@@ -40,7 +40,6 @@ const anchors = [
 
 export function FullMotionFlow({
   session,
-  demo,
   data,
   result,
   createDraft,
@@ -48,7 +47,6 @@ export function FullMotionFlow({
   generateCustomImage,
 }: {
   session: Session;
-  demo: boolean;
   data: ReturnType<typeof useMotionQuestions>;
   result: ReturnType<typeof useManifest>;
   createDraft: ReturnType<typeof useCreatePlayerDraft>;
@@ -60,6 +58,7 @@ export function FullMotionFlow({
   const previous = useRef<number | null>(null);
   const animationFrame = useRef<number | null>(null);
   const nextLock = useRef(false);
+  const pendingAnswer = useRef(Promise.resolve());
   const persistedAnswers = useRef<Record<string, string>>({});
   const [error, setError] = useState("");
   const [moving, setMoving] = useState(false);
@@ -69,7 +68,7 @@ export function FullMotionFlow({
   const updateProfile = useUpdatePlayerProfile();
   const manifestLoadingVideo = useRef<ManifestLoadingOverlayHandle>(null);
   const manifestStartTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const draftPromise = useRef<Promise<string | undefined> | null>(null);
+  const playerPromise = useRef<Promise<string | undefined> | null>(null);
   const manifestLoadingVideoUrl = env.manifestLoadingVideoUrl;
   const manifestLoadingMobileVideoUrl = env.manifestLoadingMobileVideoUrl;
   const editing = session.editingTopicId;
@@ -135,18 +134,28 @@ export function FullMotionFlow({
   }, []);
 
   async function ensureDraft(identity?: Identity) {
-    if (demo || env.disableManifestApi) return undefined;
-    if (!identity && draftPromise.current) return draftPromise.current;
     if (session.playerId && !identity) return session.playerId;
-    const { name, gender, phone, dataUsageConsent, marketingConsent } = identity ?? session.identity;
-    const profile = { name, gender, phone, dataUsageConsent, marketingConsent };
-    if (session.playerId) {
-      await updateProfile.mutateAsync({ playerId: session.playerId, ...profile });
-      return session.playerId;
+    if (playerPromise.current) return playerPromise.current;
+
+    const promise = (async () => {
+      const { name, gender, phone, dataUsageConsent, marketingConsent } = identity ?? session.identity;
+      const profile = { name, gender, phone, dataUsageConsent, marketingConsent };
+      if (session.playerId) {
+        await updateProfile.mutateAsync({ playerId: session.playerId, ...profile });
+        return session.playerId;
+      }
+      const draft = await createDraft.mutateAsync(profile);
+      // Persist the canonical player id before the journey can advance. Every
+      // later answer, custom image and finalize request must use this id.
+      update({ playerId: draft.id, manifestPhase: undefined });
+      return draft.id;
+    })();
+    playerPromise.current = promise;
+    try {
+      return await promise;
+    } finally {
+      playerPromise.current = null;
     }
-    const draft = await createDraft.mutateAsync(profile);
-    update({ playerId: draft.id, manifestPhase: undefined });
-    return draft.id;
   }
 
   async function persistAnswer(pageIndex: number, playerId: string) {
@@ -258,27 +267,6 @@ export function FullMotionFlow({
     });
   }
 
-  function legacyNext() {
-    if (blocked || page >= 7) return;
-    if (page === 1) {
-      const parsed = identitySchema.safeParse(session.identity);
-      if (!parsed.success) return setError(parsed.error.issues[0].message);
-      if (!session.identity.privacyConsent)
-        return setError("Vui lòng đồng ý với Thông báo Quyền riêng tư.");
-      update({
-        identity: { ...session.identity, ...parsed.data },
-        editingTopicId: undefined,
-      });
-    }
-    if (page >= 2) {
-      const value = answers[fullMotionScenes[page].id]?.trim();
-      if (!data.ready || !value || (page === 2 && !vibe)) return;
-      if (value.length > 2000)
-        return setError("Câu trả lời tối đa 2.000 ký tự.");
-    }
-    go(editing ? 7 : page + 1);
-  }
-
   async function next() {
     if (blocked || nextLock.current || page >= 7) return;
     let validatedIdentity = session.identity;
@@ -304,27 +292,28 @@ export function FullMotionFlow({
           setError("Bạn ơi, hãy chọn ảnh chân dung trước khi bắt đầu nhé.");
           return;
         }
-        // Start local head cutout without holding the user on Info. The batch
-        // continues sequentially in the background while the journey moves on.
+        // Head cutout remains local and backgrounded. Player creation is part
+        // of Start and must complete before the journey advances.
         void headExtraction.submit();
-        // Do not keep the user on the Start button while the draft request
-        // completes. Reuse the same promise when the first answer is saved.
-        draftPromise.current = ensureDraft(validatedIdentity);
-        void draftPromise.current.catch(() => undefined);
+        const playerId = await ensureDraft(validatedIdentity);
+        if (!playerId) {
+          throw new Error("Player was not created");
+        }
         go(editing ? 7 : page + 1);
         return;
       } else if (page >= 2) {
-        // Do not hold navigation on a slow draft/answer request. The draft
-        // promise is shared and the answer is persisted in the background;
-        // finalization re-syncs every answer before creating the manifest.
-        void (async () => {
-          try {
-            const playerId = await ensureDraft();
-            if (playerId) await persistAnswer(page, playerId);
-          } catch {
-            setError("Chua luu duoc cau tra loi. Ban co the thu lai o buoc cuoi.");
-          }
-        })();
+        if (!session.playerId) {
+          setError("Kh�ng t�m th?y phi�n ngu?i choi. Vui l�ng b?t d?u l?i.");
+          return;
+        }
+        // Persist answers in the background. Finalization re-syncs the
+        // complete answer set before completing this same player.
+        const playerId = session.playerId;
+        pendingAnswer.current = pendingAnswer.current
+          .then(() => persistAnswer(page, playerId))
+          .catch(() => {
+            setError("Chưa lưu được câu trả lời. Bạn có thể thử lại ở bước cuối.");
+          });
       }
       go(editing ? 7 : page + 1);
     } catch {
@@ -353,7 +342,7 @@ export function FullMotionFlow({
     }
     manifestStartTimer.current = setTimeout(() => {
       manifestStartTimer.current = null;
-      void result.manifest();
+      void pendingAnswer.current.then(() => result.manifest());
     }, 1200);
   }
 

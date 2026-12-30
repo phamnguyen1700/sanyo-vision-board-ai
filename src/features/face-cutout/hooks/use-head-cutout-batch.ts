@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createFaceCutout } from '../services/cutout.service'
+import { terminateCutoutWorker } from '../services/cutout-worker.client'
 import type {
   FaceCutoutBatchItem,
   FaceCutoutBatchStatus,
@@ -31,6 +32,7 @@ export function useHeadCutoutBatch() {
 
   const selectFiles = useCallback((nextFiles: File[]) => {
     requestId.current += 1
+    terminateCutoutWorker()
     revokeResults()
     setFiles(nextFiles.slice(0, 3))
     setJobId('')
@@ -74,8 +76,7 @@ export function useHeadCutoutBatch() {
         const result = await createFaceCutout(files[index], MODE)
         if (id !== requestId.current) return
 
-        const blob = await fetch(result.dataUrl).then(response => response.blob())
-        const url = URL.createObjectURL(blob)
+        const url = URL.createObjectURL(result.blob)
         resultUrlsRef.current[index] = url
         setResultUrls([...resultUrlsRef.current])
         setItems(current => current.map(item =>
@@ -103,6 +104,7 @@ export function useHeadCutoutBatch() {
 
   useEffect(() => () => {
     requestId.current += 1
+    terminateCutoutWorker()
     revokeResults()
   }, [revokeResults])
 

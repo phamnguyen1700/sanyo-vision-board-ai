@@ -1,36 +1,25 @@
-import { useRef, useState } from 'react'
-import { useFinalizePlayerManifest, useManifestPlayer, usePlayerImageQueue, usePlayerResult, useUpsertPlayerAnswer } from '@/hooks/player'
+import { useRef } from 'react'
+import { useFinalizePlayerManifest, useGenerateCustomPlayerImage, usePlayerImageQueue, usePlayerResult, useUpsertPlayerAnswer } from '@/hooks/player'
 import { buildManifestRequest } from '@/lib/manifest-request'
 import { fullMotionScenes } from '@/lib/full-motion-flow'
 import { useFullMotionStore } from '@/stores/full-motion.store'
 import type { Question } from '@/types/question.types'
-import type { PlayerResponse } from '@/types/player.types'
 import type { Session } from '@/lib/vision-session'
-import { env } from '@/config/env.config'
-import { getDemoImage } from '@/features/full-motion/demo-data'
 
 const scenes = fullMotionScenes.filter(scene => scene.topicId)
 
-export function useManifest(session: Session, ordered: Question[], demo: boolean) {
+export function useManifest(session: Session, ordered: Question[]) {
   const update = useFullMotionStore(s => s.update)
-  const submit = useManifestPlayer()
   const finalize = useFinalizePlayerManifest()
+  const syncCustomAnswer = useGenerateCustomPlayerImage()
   const syncAnswer = useUpsertPlayerAnswer()
-  const [created, setCreated] = useState<PlayerResponse>()
-  const preview = demo || env.disableManifestApi
-  const restored = usePlayerResult(!preview ? session.playerId : undefined)
-  const queue = usePlayerImageQueue(!preview ? session.playerId : undefined)
-  const player = created?.id === session.playerId && restored.data?.status !== 'completed'
-    ? created
-    : restored.data ?? (created?.id === session.playerId ? created : undefined)
+  const restored = usePlayerResult(session.playerId)
+  const queue = usePlayerImageQueue(session.playerId)
+  const player = restored.data
   const lock = useRef(false)
 
   async function manifest() {
-    if (lock.current) return
-    if (env.disableManifestApi) {
-      update({ activeScreenId: 'result', manifestPhase: 'result' })
-      return
-    }
+    if (lock.current || player?.status === 'completed' || ordered.length < 5) return
 
     // Move to Result immediately. The manifest request can take several
     // seconds while answers are synchronized and images are queued. Keeping
@@ -39,80 +28,76 @@ export function useManifest(session: Session, ordered: Question[], demo: boolean
     // loading overlay.
     update({ activeScreenId: 'result', manifestPhase: 'result' })
 
-    if (session.playerId || demo) {
-      if (session.playerId && !demo) {
-        lock.current = true
-        try {
-          const request = buildManifestRequest(session, scenes, ordered)
-          // Re-sync every answer before finalizing. This also repairs a draft
-          // that lost an answer when the user returned to edit another topic.
-          for (const answer of request.answers) {
-            await syncAnswer.mutateAsync({
+    if (session.playerId) {
+      lock.current = true
+      try {
+        const request = buildManifestRequest(session, scenes, ordered)
+        // Re-sync every answer before finalizing. This also repairs a draft
+        // that lost an answer when the user returned to edit another topic.
+        for (const answer of request.answers) {
+          if (answer.customText) {
+            await syncCustomAnswer.mutateAsync({
               playerId: session.playerId,
               questionCode: answer.questionCode,
-              values: answer.values,
               customText: answer.customText,
             })
+            continue
           }
-          const finalized = await finalize.mutateAsync({
+          await syncAnswer.mutateAsync({
             playerId: session.playerId,
-            answers: request.answers,
+            questionCode: answer.questionCode,
+            values: answer.values,
+            customText: answer.customText,
           })
-          setCreated(finalized)
-          void restored.refetch()
-        } catch {
-          update({ activeScreenId: 'result' })
-        } finally {
-          lock.current = false
         }
-      } else {
-        update({ activeScreenId: 'result', manifestPhase: 'result' })
+        await finalize.mutateAsync({
+          playerId: session.playerId,
+          answers: request.answers,
+        })
+      } catch {
+        void restored.refetch()
+        update({ activeScreenId: 'result' })
+      } finally {
+        lock.current = false
       }
       return
     }
-    lock.current = true
-    try {
-      const result = await submit.mutateAsync(buildManifestRequest(session, scenes, ordered))
-      setCreated(result)
-      update({ playerId: result.id, activeScreenId: 'result', manifestPhase: 'result' })
-    } catch {
-      // The mutation error is rendered on the result screen.
-    } finally {
-      lock.current = false
-    }
+    // A real session must always have created its player at Start. Never use
+    // the one-shot manifest endpoint here because it creates a second player
+    // and can replace the canonical id after a slow draft request.
+    update({ activeScreenId: 'review', manifestPhase: undefined })
   }
 
+  const queueByQuestionCode = Object.fromEntries((queue.data ?? []).map(item => [item.questionCode, item]))
   const slots = ordered.slice(0, 5).map((question, i) => {
     const code = question.code
     const image = player?.images.find(item => item.questionCode === code)
-    const queueItem = queue.data?.find(item => item.questionCode === code)
+    const queueItem = queueByQuestionCode[code]
     const vibe = question.answers.find(a => a.value === session.answers.vibe)?.imageUrl
-    const imagePending = image?.status === 'queued' || image?.status === 'processing' ||
-      queueItem?.status === 'queued' || queueItem?.status === 'processing'
-    const isPending = !preview && (submit.isPending || finalize.isPending ||
-      (i !== 0 && imagePending))
+    const isTerminal = image?.status === 'completed' || image?.status === 'failed'
+    const activeQueueItem = isTerminal ? undefined : queueItem
+    const status = activeQueueItem?.status ?? image?.status
     return {
       questionCode: code,
-      src: preview
-        ? i === 0
-          ? question.answers.find(answer => answer.value === session.answers.vibe)?.imageUrl || vibe
-          : getDemoImage(session.identity.gender, i)
-        : image?.imageUrl || (i === 0 ? vibe : undefined),
-      loading: i !== 0 && isPending,
-      // The queue endpoint is the freshest source while an image is active.
-      status: queueItem?.status ?? image?.status,
+      src: image?.imageUrl || (i === 0 ? vibe : undefined),
+      loading: i !== 0 && (finalize.isPending || status === 'queued' || status === 'processing'),
+      status,
       failed: image?.status === 'failed',
-      queuePosition: queueItem?.queuePosition ?? null,
-      estimatedWaitSeconds: queueItem?.estimatedWaitSeconds ?? null,
+      queuePosition: activeQueueItem?.queuePosition ?? null,
+      estimatedWaitSeconds: activeQueueItem?.estimatedWaitSeconds ?? null,
       retry: () => {
         if (session.playerId) void restored.refetch()
       },
     }
   })
-  const queueByQuestionCode = Object.fromEntries((queue.data ?? []).map(item => [item.questionCode, item]))
-  const pending = !env.disableManifestApi && (submit.isPending || syncAnswer.isPending || finalize.isPending)
-  const failed = !env.disableManifestApi && (
-    submit.isError ||
+  const pending = (
+    syncCustomAnswer.isPending ||
+    syncAnswer.isPending ||
+    finalize.isPending
+  )
+  const failed = (
+    (session.manifestPhase === 'result' && player?.status === 'draft' && !pending) ||
+    syncCustomAnswer.isError ||
     syncAnswer.isError ||
     finalize.isError ||
     restored.isError ||
@@ -121,13 +106,14 @@ export function useManifest(session: Session, ordered: Question[], demo: boolean
   return {
     playerId: session.playerId,
     visionBoard: player?.visionBoard ?? null,
+    restoring: restored.isLoading,
     manifest,
     slots,
-    queueByQuestionCode,
+    completed: player?.status === 'completed',
     pending,
     failed,
     // A failed Manifest must retry synchronization and finalization, not only
     // refetch the same incomplete player response.
-    retry: () => failed ? manifest() : session.playerId ? restored.refetch() : manifest(),
+    retry: () => player?.status === 'completed' ? restored.refetch() : manifest(),
   }
 }

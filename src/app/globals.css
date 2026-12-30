@@ -11640,6 +11640,7 @@ button.fm-image-state {
   display: block;
   width: 100%;
   height: auto;
+  overflow: visible;
 }
 .fm-result-player-name {
   position: absolute;

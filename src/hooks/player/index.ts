@@ -4,7 +4,6 @@ export {
   useFinalizePlayerManifest,
   useGenerateCustomPlayerImage,
   useGeneratePlayerImage,
-  useManifestPlayer,
   usePlayerImageQueue,
   usePlayerResult,
   useUpsertPlayerAnswer,

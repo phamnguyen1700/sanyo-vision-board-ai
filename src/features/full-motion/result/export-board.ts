@@ -19,12 +19,16 @@ export async function exportBoard(
     }
     return highest
   }
-  const elements = [
-    ...(background ? [background] : []),
-    ...allElements
-      .filter(element => element !== background)
-      .sort((left, right) => layerZIndex(left) - layerZIndex(right)),
-  ]
+  // Paint from the lowest stacking layer to the highest one. The board
+  // template has transparent cutouts, so Q2-Q5 photos must be painted first
+  // and the Vision Board template must be painted over them afterward.
+  const elements = allElements.sort((left, right) => {
+    const zIndexDifference = layerZIndex(left) - layerZIndex(right)
+    if (zIndexDifference !== 0) return zIndexDifference
+    if (left === background) return 1
+    if (right === background) return -1
+    return 0
+  })
   const photos = board.querySelectorAll('[data-result-photo]')
   if (photos.length !== 4 || board.querySelector('.fm-image-state')) throw new Error('pending')
   const sources = new Map<HTMLElement, HTMLImageElement>()

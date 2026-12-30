@@ -28,34 +28,6 @@ export interface FaceCutoutMetrics {
 }
 
 export interface FaceCutoutResult {
-  dataUrl: string
+  blob: Blob
   metrics: FaceCutoutMetrics
-}
-
-export type VisionImageSource = HTMLImageElement | HTMLCanvasElement
-
-export interface VisionModule {
-  FilesetResolver: {
-    forVisionTasks: (wasmPath: string) => Promise<unknown>
-  }
-  ImageSegmenter: {
-    createFromOptions: (vision: unknown, options: unknown) => Promise<ImageSegmenterInstance>
-  }
-}
-
-export interface ImageSegmenterResult {
-  categoryMask?: {
-    width: number
-    height: number
-    getAsUint8Array: () => Uint8Array
-    close?: () => void
-  }
-}
-
-export interface ImageSegmenterInstance {
-  segment: (
-    image: VisionImageSource,
-    callback: (result: ImageSegmenterResult) => void,
-  ) => void
-  close?: () => void
 }

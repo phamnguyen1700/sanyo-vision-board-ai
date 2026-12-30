@@ -55,6 +55,7 @@ export function ResultNote({ vibe, seed, playerName }: ResultNoteProps) {
       <svg
         className="fm-result-quote-art"
         viewBox="0 0 900 540"
+        overflow="visible"
         role="img"
         aria-label={`2027, ${normalizedName} ${quote.join(' ')}`}
       >
@@ -65,7 +66,15 @@ export function ResultNote({ vibe, seed, playerName }: ResultNoteProps) {
           </tspan>
         </text>
         {quote.map((line, index) => (
-          <text key={line} x="20" y={155 + index * 100} fill="#fff" fontFamily="SVN Univers, sans-serif" fontSize="72" fontWeight="700">
+          <text
+            key={line}
+            x="20"
+            y={155 + index * 100}
+            fill="#fff"
+            fontFamily="SVN Univers, sans-serif"
+            fontSize="72"
+            fontWeight="700"
+          >
             {line}
           </text>
         ))}

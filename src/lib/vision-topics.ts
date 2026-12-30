@@ -11,8 +11,6 @@ export type TopicAnswer =
 
 export type ManifestPhase = 'idle' | 'loading' | 'ready' | 'transitioning' | 'result' | 'error'
 
-export const DEMO_IMAGE = '/vision-board-home-demo.jpg'
-
 export const topics = [
   {
     id: 'vibe',

@@ -1,16 +1,10 @@
 'use client'
 
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { queryKeys } from '@/lib/query/query-keys'
 import { playerService } from '@/services/player'
-import type { PlayerCustomImageGenerateRequest, PlayerManifestRequest } from '@/types/player.types'
-
-export function useManifestPlayer() {
-  return useMutation({
-    mutationFn: (payload: PlayerManifestRequest) => playerService.manifest(payload),
-  })
-}
+import type { PlayerCustomImageGenerateRequest } from '@/types/player.types'
 
 export function useCreatePlayerDraft() {
   return useMutation({ mutationFn: playerService.createDraft, gcTime: 0 })
@@ -35,9 +29,16 @@ export function useGenerateCustomPlayerImage() {
 }
 
 export function useFinalizePlayerManifest() {
+  const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ playerId, ...payload }: { playerId: string } & Parameters<typeof playerService.finalize>[1]) =>
       playerService.finalize(playerId, payload),
+    onSuccess: async (player) => {
+      const detailKey = queryKeys.player.detail(player.id)
+      await queryClient.cancelQueries({ queryKey: detailKey })
+      queryClient.setQueryData(detailKey, player)
+      void queryClient.invalidateQueries({ queryKey: queryKeys.player.imageQueue(player.id) })
+    },
   })
 }
 

@@ -11,9 +11,9 @@ import {
 } from '@/hooks/player'
 import type { Session } from '@/lib/vision-session'
 
-function FullMotionFeature({ session, demo }: { session: Session; demo: boolean }) {
-  const data = useMotionQuestions(demo, true, session.identity.gender)
-  const result = useManifest(session, data.ordered, demo)
+function FullMotionFeature({ session }: { session: Session }) {
+  const data = useMotionQuestions(true)
+  const result = useManifest(session, data.ordered)
   const createDraft = useCreatePlayerDraft()
   const upsertAnswer = useUpsertPlayerAnswer()
   const generateCustomImage = useGenerateCustomPlayerImage()
@@ -21,7 +21,6 @@ function FullMotionFeature({ session, demo }: { session: Session; demo: boolean 
   return (
     <FullMotionFlow
       session={session}
-      demo={demo}
       data={data}
       result={result}
       createDraft={createDraft}
@@ -32,7 +31,7 @@ function FullMotionFeature({ session, demo }: { session: Session; demo: boolean 
 }
 
 export function FullMotion() {
-  const { session, restore, demo } = useFullMotionStore()
+  const { session, hydrated, restore } = useFullMotionStore()
   const pageRef = useRef<HTMLElement>(null)
 
   useLayoutEffect(() => {
@@ -74,7 +73,9 @@ export function FullMotion() {
           <img src="/JAPAN%20QUALITY%20for%20Sanyo.png" alt="JAPAN QUALITY" />
         </a>
       </header>
-      {session && <FullMotionFeature key={session.boardId} session={session} demo={demo} />}
+      {hydrated && session && (
+        <FullMotionFeature key={session.boardId} session={session} />
+      )}
     </main>
   )
 }

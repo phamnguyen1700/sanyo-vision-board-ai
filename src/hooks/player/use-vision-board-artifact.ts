@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { isApiErrorCode } from '@/lib/api/errors'
 import { playerService } from '@/services/player'
 import type { PlayerVisionBoard } from '@/types/share.types'
 
@@ -16,6 +17,7 @@ type Options = {
   playerId?: string
   existing?: PlayerVisionBoard | null
   enabled: boolean
+  canCompose: boolean
   compose: () => Promise<File>
 }
 
@@ -23,6 +25,7 @@ export function useVisionBoardArtifact({
   playerId,
   existing,
   enabled,
+  canCompose,
   compose,
 }: Options) {
   const [status, setStatus] = useState<VisionBoardArtifactStatus>('idle')
@@ -41,10 +44,9 @@ export function useVisionBoardArtifact({
     let cancelled = false
 
     async function run() {
-      // The composite is the source of truth after a reload. Head extraction
-      // blobs live only in memory, so never wait for them again when the API
-      // already returned the persisted board URL.
-      if (existing?.imageUrl) {
+      // An uploaded composite is the source of truth after a reload. Head
+      // extraction blobs live only in memory, so reuse the persisted URL.
+      if (existing?.status === 'uploaded' && existing.imageUrl) {
         setStatus('ready')
         setImageUrl(existing.imageUrl)
         setShareId(existing.shareId || null)
@@ -55,6 +57,30 @@ export function useVisionBoardArtifact({
       if (!enabled) return
 
       try {
+        // A reload can happen after the R2 PUT but before the original
+        // complete call. Complete is idempotent on the API, so recover the
+        // existing upload before attempting to compose a new board.
+        if (existing?.status === 'pending' && playerId && existing.shareId) {
+          setStatus('uploading')
+          setError(null)
+          try {
+            const completed = await playerService.completeVisionBoard(playerId, {
+              shareId: existing.shareId,
+            })
+            if (cancelled) return
+            setImageUrl(completed.imageUrl)
+            setShareId(completed.shareId)
+            setFile(null)
+            setStatus('ready')
+            return
+          } catch (cause) {
+            if (!isApiErrorCode(cause, 'VISION_BOARD_UPLOAD_MISSING')) throw cause
+            if (cancelled) return
+            if (!canCompose) throw new Error('Ảnh chân dung chưa được lưu. Bạn có thể chơi lại để tạo Vision Board.')
+          }
+        }
+
+        if (!canCompose) return
         setStatus('composing')
         setError(null)
         const composed = await compose()
@@ -106,7 +132,7 @@ export function useVisionBoardArtifact({
     return () => {
       cancelled = true
     }
-  }, [compose, enabled, existing, playerId, retryToken])
+  }, [canCompose, compose, enabled, existing, playerId, retryToken])
 
   const retry = useCallback(() => {
     setStatus('idle')
