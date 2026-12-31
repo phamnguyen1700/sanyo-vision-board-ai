@@ -4624,52 +4624,6 @@ body:has(.fm-page) {
   width: 100%;
   justify-content: center;
 }
-.fm-home-badges {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(7px, 1cqw, 14px);
-  margin-bottom: 10px;
-}
-.fm-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: clamp(7px, 0.7cqw, 10px) clamp(12px, 1.3cqw, 20px);
-  background: var(--fm-red);
-  border-radius: 10px;
-  color: white;
-  font-size: clamp(11px, 1.4cqw, 20px);
-  line-height: 1;
-  font-weight: 800;
-  letter-spacing: 0.01em;
-  white-space: nowrap;
-  box-shadow: 0 4px 12px #ed1b352c;
-}
-.fm-hero-badges {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(7px, 1cqw, 14px);
-}
-.fm-year-digits {
-  display: flex;
-  align-items: center;
-  gap: clamp(6px, 0.8cqw, 12px);
-}
-.fm-year-digit {
-  display: grid;
-  place-items: center;
-  width: clamp(30px, 2.8cqw, 42px);
-  aspect-ratio: 1;
-  border: 2px solid var(--fm-red);
-  border-radius: 50%;
-  color: var(--fm-red);
-  background: #fffdfb;
-  font-size: clamp(15px, 1.5cqw, 22px);
-  font-weight: 800;
-  line-height: 1;
-  box-shadow: 0 3px 7px #38230e24;
-}
 .fm-eyebrow {
   color: var(--fm-red);
   font-weight: 700;
@@ -4682,6 +4636,7 @@ body:has(.fm-page) {
   font-size: clamp(23px, 2.85cqw, 40px);
   line-height: 1.14;
   letter-spacing: -0.035em;
+  word-spacing: 0.08em;
   font-weight: 800;
   text-wrap: balance;
 }
@@ -4706,9 +4661,6 @@ body:has(.fm-page) {
   .fm-hero {
     transform: scale(1.05);
     transform-origin: center;
-  }
-  .fm-hero .fm-home-badges {
-    margin-bottom: 5px;
   }
   .fm-hero .fm-eyebrow {
     margin-top: 14px;
@@ -5203,11 +5155,8 @@ body:has(.fm-page) {
 
   .fm-screen#top .fm-home-text-block {
     width: 100%;
-  }
-
-  .fm-screen#top .fm-home-badges {
-    transform: scale(1.2);
-    transform-origin: center top;
+    position: relative;
+    top: 60px;
   }
 
   .fm-screen#top .fm-eyebrow {
@@ -5223,11 +5172,6 @@ body:has(.fm-page) {
 
   .fm-screen#top .fm-home-stack {
     gap: 60px;
-  }
-
-  .fm-screen#top .fm-home-badges {
-    margin-bottom: 20px;
-    transform: none;
   }
 
   .fm-screen#top .fm-eyebrow {
